@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>First-Principles Regulation Stack</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & DUAL THEME PALETTE
+       Dark Theme (Default): Purple / Emerald
+       Light Theme: Lavender / Mint
+       ========================================================================== */
+    :root {
+      /* Dark Theme: Purple / Emerald */
+      --bg-canvas: #120B20;
+      --bg-card: #1D1333;
+      --bg-card-elevated: #281B45;
+      --bg-subtle: #22163B;
+      --border-subtle: rgba(168, 130, 255, 0.22);
+      --border-strong: rgba(168, 130, 255, 0.45);
+
+      --text-primary: #F4EEFF;
+      --text-secondary: #B8A8D9;
+
+      --accent-primary: #A882FF;
+      --accent-primary-soft: rgba(168, 130, 255, 0.16);
+      --accent-primary-hover: #C4A7FF;
+
+      --accent-secondary: #10B981;
+      --accent-secondary-bright: #34D399;
+      --accent-secondary-bg: #064E3B;
+      --accent-secondary-soft: rgba(16, 185, 129, 0.18);
+
+      --shadow-card: 0 8px 24px rgba(5, 2, 12, 0.45);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+      --transition-smooth: 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    [data-theme="light"] {
+      /* Light Theme: Lavender / Mint */
+      --bg-canvas: #F7F4FC;
+      --bg-card: #FFFFFF;
+      --bg-card-elevated: #EFE9FA;
+      --bg-subtle: #F3EEFC;
+      --border-subtle: rgba(126, 87, 194, 0.18);
+      --border-strong: rgba(126, 87, 194, 0.42);
+
+      --text-primary: #231A36;
+      --text-secondary: #5B4E73;
+
+      --accent-primary: #7E57C2;
+      --accent-primary-soft: rgba(126, 87, 194, 0.12);
+      --accent-primary-hover: #6D44B8;
+
+      --accent-secondary: #26A67E;
+      --accent-secondary-bright: #1E8262;
+      --accent-secondary-bg: #DDF6ED;
+      --accent-secondary-soft: rgba(38, 166, 126, 0.15);
+
+      --shadow-card: 0 6px 20px rgba(74, 48, 125, 0.08);
+    }
+
+    /* ==========================================================================
+       2. BASE RESET & TYPOGRAPHY
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.55;
+      min-height: 100vh;
+      padding: 20px 16px 64px;
+      transition: background-color var(--transition-smooth), color var(--transition-smooth);
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    h1, h2, h3 {
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Focus visibility for accessibility */
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent-secondary-bright);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================================
+       3. HEADER & THEME TOGGLE
+       ========================================================================== */
+    .app-header {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 8px 4px 4px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-secondary-bright);
+      background: var(--accent-secondary-soft);
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 8px;
+    }
+
+    .app-title {
+      font-size: clamp(1.55rem, 4.5vw, 2.05rem);
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .app-subtitle {
+      font-size: 0.96rem;
+      color: var(--text-secondary);
+      max-width: 620px;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, background-color var(--transition-smooth), border-color var(--transition-smooth);
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent-primary);
+      transform: translateY(-1px);
+    }
+
+    .theme-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-primary) 50%, var(--accent-secondary) 50%);
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       4. QUICK TRIAGE BAR
+       ========================================================================== */
+    .triage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .triage-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+
+    .triage-chips {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .triage-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: all var(--transition-smooth);
+    }
+
+    .triage-chip:hover {
+      border-color: var(--accent-primary);
+      transform: translateY(-1px);
+    }
+
+    .triage-chip.active {
+      background: var(--accent-primary-soft);
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 1px var(--accent-primary);
+    }
+
+    .triage-chip-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .triage-chip-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       5. CARDS & LAYER SECTIONS
+       ========================================================================== */
+    .layer-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      transition: border-color var(--transition-smooth), background-color var(--transition-smooth);
+    }
+
+    .layer-card.highlight-pulse {
+      border-color: var(--accent-secondary-bright);
+    }
+
+    .layer-inner {
+      padding: 20px;
+    }
+
+    .layer-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-primary);
+      margin-bottom: 4px;
+    }
+
+    .layer-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .layer-desc {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       6. LAYER 1: PREFRONTAL BATTERY CHECK
+       ========================================================================== */
+    .fuel-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .fuel-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 15px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+      transition: all var(--transition-smooth);
+    }
+
+    .fuel-pill:hover {
+      border-color: var(--accent-secondary);
+    }
+
+    .fuel-pill[aria-pressed="true"] {
+      background: var(--accent-secondary-bg);
+      border-color: var(--accent-secondary);
+      color: var(--text-primary);
+    }
+
+    .fuel-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      transition: all var(--transition-smooth);
+      flex-shrink: 0;
+    }
+
+    .fuel-pill[aria-pressed="true"] .fuel-check {
+      background: var(--accent-secondary);
+      border-color: var(--accent-secondary);
+      color: #FFFFFF;
+    }
+
+    .battery-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .battery-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .battery-percent {
+      color: var(--accent-secondary-bright);
+      font-variant-numeric: tabular-nums;
+      font-size: 1rem;
+    }
+
+    .battery-track {
+      width: 100%;
+      height: 14px;
+      background: var(--bg-card-elevated);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .battery-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-secondary), var(--accent-secondary-bright));
+      border-radius: var(--radius-pill);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .battery-guidance {
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       7. COLLAPSIBLE ACCORDIONS (ANTI-VISUAL-PARALYSIS)
+       ========================================================================== */
+    .accordion-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 20px;
+      background: transparent;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--transition-smooth);
+    }
+
+    .accordion-trigger:hover {
+      background: var(--accent-primary-soft);
+    }
+
+    .accordion-chevron {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--accent-primary);
+      font-size: 0.9rem;
+      font-weight: 700;
+      transition: transform 0.25s ease, background-color var(--transition-smooth);
+    }
+
+    .accordion-trigger[aria-expanded="true"] .accordion-chevron {
+      transform: rotate(180deg);
+      background: var(--accent-primary);
+      color: #FFFFFF;
+    }
+
+    .accordion-panel {
+      display: none;
+      padding: 0 20px 20px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .accordion-panel.open {
+      display: block;
+      animation: fadeSlide 0.22s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Nested Pillar Accordions */
+    .pillar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .pillar-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .pillar-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 16px;
+      background: transparent;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .pillar-trigger:hover {
+      background: var(--accent-primary-soft);
+    }
+
+    .pillar-name {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .pillar-sub {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .pillar-panel {
+      display: none;
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.91rem;
+      color: var(--text-secondary);
+    }
+
+    .pillar-panel.open {
+      display: block;
+      animation: fadeSlide 0.2s ease;
+    }
+
+    .clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .clean-list li {
+      position: relative;
+      padding-left: 18px;
+    }
+
+    .clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-secondary);
+    }
+
+    .clean-list strong {
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       8. LAYER 2: PHYSIOLOGICAL SIGH TIMER & RESET CARDS
+       ========================================================================== */
+    .sigh-widget {
+      margin-top: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .sigh-orb-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sigh-orb {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, var(--accent-secondary-bright), var(--accent-primary));
+      opacity: 0.85;
+      transition: transform 0.6s ease-in-out, opacity 0.4s ease;
+      box-shadow: 0 0 24px var(--accent-primary-soft);
+    }
+
+    .sigh-orb.inhale {
+      transform: scale(1.42);
+      transition-duration: 3.8s;
+      opacity: 1;
+    }
+
+    .sigh-orb.topoff {
+      transform: scale(1.58);
+      transition-duration: 0.9s;
+      opacity: 1;
+    }
+
+    .sigh-orb.exhale {
+      transform: scale(0.85);
+      transition-duration: 6.8s;
+      opacity: 0.72;
+    }
+
+    .sigh-status {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      min-height: 1.4em;
+    }
+
+    .sigh-meta {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .btn-primary {
+      background: var(--accent-primary);
+      color: #FFFFFF;
+      border: none;
+      padding: 11px 22px;
+      border-radius: var(--radius-pill);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.18s ease, transform 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      padding: 9px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-primary);
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .mini-card {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .mini-card h4 {
+      font-size: 0.92rem;
+      color: var(--text-primary);
+      margin-bottom: 5px;
+    }
+
+    .mini-card p {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       9. LAYER 3: CHECKPOINT BADGES, CBT WIDGET & DBT GRID
+       ========================================================================== */
+    .checkpoint-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .checkpoint-badge {
+      background: var(--accent-primary-soft);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .cbt-widget {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .example-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .example-chip {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .example-chip:hover {
+      border-color: var(--accent-secondary);
+      background: var(--accent-secondary-soft);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-group label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .field-input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      resize: vertical;
+      min-height: 58px;
+    }
+
+    .field-input::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.75;
+    }
+
+    .dbt-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .dbt-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 13px;
+    }
+
+    .dbt-dir {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 6px;
+    }
+
+    .dbt-dir.bottom-up {
+      background: var(--accent-secondary-soft);
+      color: var(--accent-secondary-bright);
+    }
+
+    .dbt-dir.top-down {
+      background: var(--accent-primary-soft);
+      color: var(--accent-primary);
+    }
+
+    .dbt-card h4 {
+      font-size: 0.92rem;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .dbt-card p {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       10. LAYER 4: COPY-PASTE PAUSE SCRIPTS
+       ========================================================================== */
+    .script-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .script-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .script-content {
+      flex: 1 1 240px;
+    }
+
+    .script-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-secondary-bright);
+      margin-bottom: 4px;
+    }
+
+    .script-text {
+      font-size: 0.92rem;
+      color: var(--text-primary);
+    }
+
+    .copy-btn {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 9px 15px;
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 86px;
+      transition: all 0.18s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent-secondary);
+    }
+
+    .copy-btn.copied {
+      background: var(--accent-secondary);
+      border-color: var(--accent-secondary);
+      color: #FFFFFF;
+    }
+
+    /* Footer */
+    .app-footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      padding-top: 8px;
+      opacity: 0.85;
+    }
+
+    @media (max-width: 520px) {
+      .layer-inner, .accordion-trigger, .accordion-panel {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+      .triage-chips {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
+    <!-- ======================================================================
+         1. HEADER & THEME TOGGLE
+         ====================================================================== -->
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <span class="brand-badge">Top-Down &amp; Bottom-Up Model</span>
+          <h1 class="app-title">First-Principles Regulation Stack</h1>
+        </div>
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch color theme">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="themeToggleLabel">Dark: Purple / Emerald</span>
+        </button>
+      </div>
+      <p class="app-subtitle">
+        Why top-down control goes wider than DBT alone — fuel the prefrontal cortex, calm the amygdala, then steer.
+      </p>
+    </header>
+
+    <!-- ======================================================================
+         2. QUICK TRIAGE BAR
+         ====================================================================== -->
+    <section class="triage-card" aria-label="Quick state triage">
+      <div class="triage-label">Where is your system right now?</div>
+      <div class="triage-chips">
+        <button class="triage-chip" type="button" data-target="layer1">
+          <span class="triage-chip-title">Fried / Low Battery</span>
+          <span class="triage-chip-sub">Jump to Layer 1: Prefrontal Fuel</span>
+        </button>
+        <button class="triage-chip" type="button" data-target="layer2">
+          <span class="triage-chip-title">Amped / Triggered</span>
+          <span class="triage-chip-sub">Open Layer 2: Amygdala Brakes</span>
+        </button>
+        <button class="triage-chip" type="button" data-target="layer3">
+          <span class="triage-chip-title">Steady Enough to Steer</span>
+          <span class="triage-chip-sub">Open Layer 3: Top-Down Pillars</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. LAYER 1: BASELINE PREFRONTAL FUEL (INTERACTIVE BATTERY CHECK)
+         ====================================================================== -->
+    <section id="layer1" class="layer-card" aria-labelledby="layer1-heading">
+      <div class="layer-inner">
+        <span class="layer-tag">Layer 1 &bull; Baseline Hardware</span>
+        <h2 id="layer1-heading" class="layer-title">Baseline Prefrontal Fuel</h2>
+        <p class="layer-desc">
+          An exhausted prefrontal cortex cannot run DBT, CBT, or impulse braking properly. Check fuel first.
+        </p>
+
+        <div class="fuel-pills" role="group" aria-label="Prefrontal fuel checks">
+          <button class="fuel-pill" type="button" aria-pressed="false" data-fuel="sleep">
+            <span class="fuel-check" aria-hidden="true"></span>
+            Sleep Protected
+          </button>
+          <button class="fuel-pill" type="button" aria-pressed="false" data-fuel="meal">
+            <span class="fuel-check" aria-hidden="true"></span>
+            Steady Meal / Blood Sugar
+          </button>
+          <button class="fuel-pill" type="button" aria-pressed="false" data-fuel="water">
+            <span class="fuel-check" aria-hidden="true"></span>
+            Hydrated (Water)
+          </button>
+          <button class="fuel-pill" type="button" aria-pressed="false" data-fuel="sensory">
+            <span class="fuel-check" aria-hidden="true"></span>
+            Sensory Load Manageable
+          </button>
+          <button class="fuel-pill" type="button" aria-pressed="false" data-fuel="pause">
+            <span class="fuel-check" aria-hidden="true"></span>
+            Recent Micro-Pause
+          </button>
+        </div>
+
+        <div class="battery-box" aria-live="polite">
+          <div class="battery-header">
+            <span>Prefrontal Battery</span>
+            <span id="batteryPercent" class="battery-percent">0%</span>
+          </div>
+          <div class="battery-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="batteryTrack">
+            <div id="batteryFill" class="battery-fill"></div>
+          </div>
+          <p id="batteryGuidance" class="battery-guidance">
+            Low Prefrontal Battery — Pause heavy cognitive work. Refuel &amp; lower sensory input first.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         4. LAYER 2: BOTTOM-UP AMYGDALA BRAKES (COLLAPSIBLE)
+         ====================================================================== -->
+    <section id="layer2" class="layer-card">
+      <button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="panel-layer2" id="trigger-layer2">
+        <div>
+          <span class="layer-tag">Layer 2 &bull; Bottom-Up Regulation</span>
+          <h2 class="layer-title">Bottom-Up Amygdala Brakes</h2>
+          <p class="layer-desc">Fast physical resets to lower limbic arousal before attempting logic.</p>
+        </div>
+        <span class="accordion-chevron" aria-hidden="true">&#9662;</span>
+      </button>
+
+      <div id="panel-layer2" class="accordion-panel">
+        <!-- Interactive Physiological Sigh Timer -->
+        <div class="sigh-widget">
+          <div class="sigh-orb-wrap">
+            <div id="sighOrb" class="sigh-orb" aria-hidden="true"></div>
+          </div>
+          <div>
+            <div id="sighStatus" class="sigh-status" aria-live="polite">Physiological Sigh (3 Cycles)</div>
+            <div id="sighMeta" class="sigh-meta">Inhale 4s &rarr; Top-off Sniff 1s &rarr; Long Exhale 7s</div>
+          </div>
+          <button id="sighBtn" class="btn-primary" type="button">Start 3-Cycle Sigh</button>
+        </div>
+
+        <!-- Fast Physical Reset Cards -->
+        <div class="mini-grid">
+          <div class="mini-card">
+            <h4>Cold Reset</h4>
+            <p>Press cold water or a chilled bottle to your neck, wrists, or cheekbones for 30 seconds to trip the dive reflex.</p>
+          </div>
+          <div class="mini-card">
+            <h4>3-Second Unclench</h4>
+            <p>Drop your shoulders away from your ears, unstick your tongue from the roof of your mouth, and let your jaw go slack.</p>
+          </div>
+          <div class="mini-card">
+            <h4>Sensory Drop</h4>
+            <p>Dim harsh lights, lower background noise, or wrap up in a heavy blanket for steady deep-pressure grounding.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         5. LAYER 3: THE 4 TOP-DOWN REGULATION PILLARS (COLLAPSIBLE)
+         ====================================================================== -->
+    <section id="layer3" class="layer-card">
+      <button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="panel-layer3" id="trigger-layer3">
+        <div>
+          <span class="layer-tag">Layer 3 &bull; Top-Down Control</span>
+          <h2 class="layer-title">The 4 Top-Down Regulation Pillars</h2>
+          <p class="layer-desc">Open only the pillar you need right now — zero wall of text.</p>
+        </div>
+        <span class="accordion-chevron" aria-hidden="true">&#9662;</span>
+      </button>
+
+      <div id="panel-layer3" class="accordion-panel">
+        <div class="pillar-list">
+
+          <!-- Pillar 1 -->
+          <div class="pillar-item">
+            <button class="pillar-trigger" type="button" aria-expanded="false" aria-controls="pillar1-body">
+              <div>
+                <div class="pillar-name">1. Baseline Nervous-System Fuel</div>
+                <div class="pillar-sub">Sleep, blood sugar, hydration &amp; sensory budgeting</div>
+              </div>
+              <span class="accordion-chevron" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="pillar1-body" class="pillar-panel">
+              <ul class="clean-list">
+                <li><strong>Sleep architecture &amp; circadian rhythm:</strong> Sleep debt weakens prefrontal braking and cranks up amygdala reactivity the next day.</li>
+                <li><strong>Steady protein &amp; blood sugar:</strong> Skipped meals routinely masquerade as sudden irritability, dread, or hopelessness.</li>
+                <li><strong>Hydration:</strong> Even mild dehydration amplifies brain fog, heart-racing static, and low frustration tolerance.</li>
+                <li><strong>Sensory &amp; allostatic load budgeting:</strong> Treat noise, glare, and masking as real battery drain so you leave margin for emotional regulation.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Pillar 2 -->
+          <div class="pillar-item">
+            <button class="pillar-trigger" type="button" aria-expanded="false" aria-controls="pillar2-body">
+              <div>
+                <div class="pillar-name">2. Executive-Function Scaffolding</div>
+                <div class="pillar-sub">Externalize memory, lower friction &amp; install pause rules</div>
+              </div>
+              <span class="accordion-chevron" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="pillar2-body" class="pillar-panel">
+              <ul class="clean-list">
+                <li><strong>Externalize working memory:</strong> Offload tasks, drafts, and reminders into visible notes so your brain is not juggling logistics mid-stress.</li>
+                <li><strong>Reduce decision friction:</strong> Use pre-saved templates and tiny first steps so activation energy stays near zero.</li>
+                <li><strong>The 72-Hour Parking Lot Rule:</strong> Park impulsive purchases, big pivots, or shiny commitments for 3 sleeps before locking them in.</li>
+              </ul>
+              <div class="checkpoint-row" aria-label="3-word checkpoints">
+                <span class="checkpoint-badge">"Logistics, not lore"</span>
+                <span class="checkpoint-badge">"Body first, text later"</span>
+                <span class="checkpoint-badge">"Fuel dip, not soul crisis"</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pillar 3: CBT Reframing + Interactive 2-Line Reality Check -->
+          <div class="pillar-item">
+            <button class="pillar-trigger" type="button" aria-expanded="false" aria-controls="pillar3-body">
+              <div>
+                <div class="pillar-name">3. CBT Reframing (Updating Negative Bias)</div>
+                <div class="pillar-sub">Interactive 2-Line Reality Check to loosen threat stories</div>
+              </div>
+              <span class="accordion-chevron" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="pillar3-body" class="pillar-panel">
+              <p style="margin-bottom: 10px;">
+                You do not have to believe the mundane explanation 100% — just place it next to the alarm story so the worst-case narrative loses its monopoly.
+              </p>
+
+              <div class="cbt-widget">
+                <div class="example-chips" aria-label="Auto-fill examples">
+                  <button class="example-chip" type="button" data-example="flat">Example: Flat "k." text</button>
+                  <button class="example-chip" type="button" data-example="delayed">Example: Delayed reply</button>
+                  <button class="example-chip" type="button" data-example="feedback">Example: Mild feedback</button>
+                </div>
+
+                <div class="field-group">
+                  <label for="cbtAlarm">What the alarm story says...</label>
+                  <textarea id="cbtAlarm" class="field-input" placeholder="e.g., They are secretly annoyed with me and pulling away."></textarea>
+                </div>
+
+                <div class="field-group">
+                  <label for="cbtMundane">One aggressively mundane alternative...</label>
+                  <textarea id="cbtMundane" class="field-input" placeholder="e.g., They were carrying groceries and tapped a one-letter reply while half-asleep."></textarea>
+                </div>
+
+                <div>
+                  <button id="cbtClear" class="btn-secondary" type="button">Clear &amp; Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pillar 4: DBT Skills -->
+          <div class="pillar-item">
+            <button class="pillar-trigger" type="button" aria-expanded="false" aria-controls="pillar4-body">
+              <div>
+                <div class="pillar-name">4. DBT Skills (Structured Emotional Steering)</div>
+                <div class="pillar-sub">How DBT bridges both bottom-up braking and top-down steering</div>
+              </div>
+              <span class="accordion-chevron" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="pillar4-body" class="pillar-panel">
+              <div class="dbt-grid">
+                <div class="dbt-card">
+                  <span class="dbt-dir bottom-up">Bottom-Up Brake</span>
+                  <h4>Distress Tolerance</h4>
+                  <p>TIPP skills (cold water, paced breathing, muscle release) physically cool limbic spikes first.</p>
+                </div>
+                <div class="dbt-card">
+                  <span class="dbt-dir top-down">Prefrontal Pause</span>
+                  <h4>Mindfulness</h4>
+                  <p>Wise Mind, Observe &amp; Describe create a split-second gap between an emotional surge and action.</p>
+                </div>
+                <div class="dbt-card">
+                  <span class="dbt-dir top-down">Top-Down Steering</span>
+                  <h4>Emotion Regulation</h4>
+                  <p>Check the Facts and Opposite Action update threat alarms and override automatic urges.</p>
+                </div>
+                <div class="dbt-card">
+                  <span class="dbt-dir top-down">Calm Scripts</span>
+                  <h4>Interpersonal Effectiveness</h4>
+                  <p>Structured communication keeps your prefrontal cortex in the driver's seat during relational triggers.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         6. LAYER 4: QUICK COPY-PASTE PAUSE SCRIPTS (COLLAPSIBLE)
+         ====================================================================== -->
+    <section id="layer4" class="layer-card">
+      <button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="panel-layer4" id="trigger-layer4">
+        <div>
+          <span class="layer-tag">Layer 4 &bull; Zero-RAM Scripts</span>
+          <h2 class="layer-title">Quick Copy-Paste Pause Scripts</h2>
+          <p class="layer-desc">One-tap low-friction lines for late replies, rejection spikes, and impulsive yeses.</p>
+        </div>
+        <span class="accordion-chevron" aria-hidden="true">&#9662;</span>
+      </button>
+
+      <div id="panel-layer4" class="accordion-panel">
+        <div class="script-list">
+          <div class="script-card">
+            <div class="script-content">
+              <div class="script-label">Late Reply</div>
+              <p class="script-text">Brain totally dropped the ball on replying—still here and catching up now!</p>
+            </div>
+            <button class="copy-btn" type="button" data-copy="Brain totally dropped the ball on replying—still here and catching up now!">Copy</button>
+          </div>
+
+          <div class="script-card">
+            <div class="script-content">
+              <div class="script-label">Buying Time</div>
+              <p class="script-text">Saw this—taking a little space to process properly so I do not reply rushed. Will get back to you soon.</p>
+            </div>
+            <button class="copy-btn" type="button" data-copy="Saw this—taking a little space to process properly so I do not reply rushed. Will get back to you soon.">Copy</button>
+          </div>
+
+          <div class="script-card">
+            <div class="script-content">
+              <div class="script-label">Pausing a Yes</div>
+              <p class="script-text">Sounds fun! Let me check my calendar and energy levels first and get back to you tomorrow.</p>
+            </div>
+            <button class="copy-btn" type="button" data-copy="Sounds fun! Let me check my calendar and energy levels first and get back to you tomorrow.">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      First-Principles Regulation Stack &bull; Fuel the prefrontal cortex, calm the amygdala, then steer.
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ======================================================================
+         1. THEME MANAGEMENT (Dark: Purple/Emerald default, Light: Lavender/Mint)
+         ====================================================================== */
+      const rootEl = document.documentElement;
+      const themeToggleBtn = document.getElementById("themeToggle");
+      const themeToggleLabel = document.getElementById("themeToggleLabel");
+      const THEME_STORAGE_KEY = "leahos_regulation_theme";
+
+      function applyTheme(theme) {
+        const safeTheme = theme === "light" ? "light" : "dark";
+        rootEl.setAttribute("data-theme", safeTheme);
+        themeToggleLabel.textContent =
+          safeTheme === "dark" ? "Dark: Purple / Emerald" : "Light: Lavender / Mint";
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, safeTheme);
+        } catch (err) {
+          // Ignore storage errors in restricted contexts
+        }
+      }
+
+      // Initialize saved theme or default to dark
+      let savedTheme = "dark";
+      try {
+        savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "dark";
+      } catch (err) {
+        savedTheme = "dark";
+      }
+      applyTheme(savedTheme);
+
+      themeToggleBtn.addEventListener("click", function () {
+        const current = rootEl.getAttribute("data-theme");
+        applyTheme(current === "dark" ? "light" : "dark");
+      });
+
+      /* ======================================================================
+         2. COLLAPSIBLE ACCORDIONS (MAIN LAYERS & NESTED PILLARS)
+         ====================================================================== */
+      function toggleAccordion(trigger, forceOpen) {
+        const panelId = trigger.getAttribute("aria-controls");
+        const panel = document.getElementById(panelId);
+        if (!panel) return;
+
+        const isExpanded = trigger.getAttribute("aria-expanded") === "true";
+        const nextState = typeof forceOpen === "boolean" ? forceOpen : !isExpanded;
+
+        trigger.setAttribute("aria-expanded", String(nextState));
+        panel.classList.toggle("open", nextState);
+      }
+
+      document.querySelectorAll(".accordion-trigger, .pillar-trigger").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          toggleAccordion(btn);
+        });
+      });
+
+      /* ======================================================================
+         3. QUICK TRIAGE BAR
+         ====================================================================== */
+      const triageChips = document.querySelectorAll(".triage-chip");
+      triageChips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          triageChips.forEach(function (c) { c.classList.remove("active"); });
+          chip.classList.add("active");
+
+          const targetId = chip.getAttribute("data-target");
+          const targetSection = document.getElementById(targetId);
+          if (!targetSection) return;
+
+          // If target has a main accordion trigger, open it automatically
+          const trigger = targetSection.querySelector(".accordion-trigger");
+          if (trigger) {
+            toggleAccordion(trigger, true);
+          }
+
+          targetSection.classList.add("highlight-pulse");
+          setTimeout(function () {
+            targetSection.classList.remove("highlight-pulse");
+          }, 1200);
+
+          targetSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+
+      /* ======================================================================
+         4. LAYER 1: PREFRONTAL BATTERY CHECK
+         ====================================================================== */
+      const fuelPills = document.querySelectorAll(".fuel-pill");
+      const batteryPercentEl = document.getElementById("batteryPercent");
+      const batteryFillEl = document.getElementById("batteryFill");
+      const batteryTrackEl = document.getElementById("batteryTrack");
+      const batteryGuidanceEl = document.getElementById("batteryGuidance");
+
+      function updateBattery() {
+        let activeCount = 0;
+        fuelPills.forEach(function (pill) {
+          const pressed = pill.getAttribute("aria-pressed") === "true";
+          const check = pill.querySelector(".fuel-check");
+          if (pressed) {
+            activeCount += 1;
+            check.textContent = "✓";
+          } else {
+            check.textContent = "";
+          }
+        });
+
+        const percent = activeCount * 20;
+        batteryPercentEl.textContent = percent + "%";
+        batteryFillEl.style.width = percent + "%";
+        batteryTrackEl.setAttribute("aria-valuenow", String(percent));
+
+        if (percent <= 40) {
+          batteryGuidanceEl.textContent =
+            "Low Prefrontal Battery — Pause heavy cognitive work. Refuel & lower sensory input first.";
+        } else if (percent === 60) {
+          batteryGuidanceEl.textContent =
+            "Partial Charge — Keep decisions small and lean on low-friction scaffolding.";
+        } else {
+          batteryGuidanceEl.textContent =
+            "Prefrontal Cortex Online — Full access to CBT reframing, DBT skills, and clear steering.";
+        }
+      }
+
+      fuelPills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          const isPressed = pill.getAttribute("aria-pressed") === "true";
+          pill.setAttribute("aria-pressed", String(!isPressed));
+          updateBattery();
+        });
+      });
+
+      updateBattery();
+
+      /* ======================================================================
+         5. LAYER 2: PHYSIOLOGICAL SIGH TIMER (4s Inhale -> 1s Sniff -> 7s Exhale)
+         ====================================================================== */
+      const sighOrb = document.getElementById("sighOrb");
+      const sighStatus = document.getElementById("sighStatus");
+      const sighMeta = document.getElementById("sighMeta");
+      const sighBtn = document.getElementById("sighBtn");
+
+      let sighRunning = false;
+      let sighTimeouts = [];
+
+      function clearSighTimers() {
+        sighTimeouts.forEach(function (id) { clearTimeout(id); });
+        sighTimeouts = [];
+      }
+
+      function stopSigh(completed) {
+        clearSighTimers();
+        sighRunning = false;
+        sighOrb.className = "sigh-orb";
+        sighBtn.textContent = "Start 3-Cycle Sigh";
+        if (completed) {
+          sighStatus.textContent = "3 Cycles Complete — Nervous System Cooled";
+          sighMeta.textContent = "Notice your shoulders and jaw. Ready whenever you are.";
+        } else {
+          sighStatus.textContent = "Physiological Sigh (3 Cycles)";
+          sighMeta.textContent = "Inhale 4s → Top-off Sniff 1s → Long Exhale 7s";
+        }
+      }
+
+      function runSighCycle(cycleNumber) {
+        if (!sighRunning) return;
+        if (cycleNumber > 3) {
+          stopSigh(true);
+          return;
+        }
+
+        // Phase 1: Inhale (4s)
+        sighStatus.textContent = "Inhale slowly through your nose (4s)";
+        sighMeta.textContent = "Cycle " + cycleNumber + " of 3";
+        sighOrb.className = "sigh-orb inhale";
+
+        // Phase 2: Top-off Sniff (1s)
+        const t1 = setTimeout(function () {
+          if (!sighRunning) return;
+          sighStatus.textContent = "Quick top-off sniff (1s)";
+          sighOrb.className = "sigh-orb topoff";
+        }, 4000);
+
+        // Phase 3: Long Exhale (7s)
+        const t2 = setTimeout(function () {
+          if (!sighRunning) return;
+          sighStatus.textContent = "Long, lazy exhale through your mouth (7s)";
+          sighOrb.className = "sigh-orb exhale";
+        }, 5000);
+
+        // Next cycle after 12s total
+        const t3 = setTimeout(function () {
+          runSighCycle(cycleNumber + 1);
+        }, 12000);
+
+        sighTimeouts.push(t1, t2, t3);
+      }
+
+      sighBtn.addEventListener("click", function () {
+        if (sighRunning) {
+          stopSigh(false);
+        } else {
+          sighRunning = true;
+          sighBtn.textContent = "Stop Timer";
+          runSighCycle(1);
+        }
+      });
+
+      /* ======================================================================
+         6. LAYER 3: CBT 2-LINE REALITY CHECK WIDGET
+         ====================================================================== */
+      const cbtAlarm = document.getElementById("cbtAlarm");
+      const cbtMundane = document.getElementById("cbtMundane");
+      const cbtClear = document.getElementById("cbtClear");
+
+      const cbtExamples = {
+        flat: {
+          alarm: "They sent a flat 'k.' — they are definitely irritated with me and pulling away.",
+          mundane: "They were carrying groceries, walking, or half-asleep and tapped the shortest possible reply."
+        },
+        delayed: {
+          alarm: "It has been 6 hours with no reply — I said something wrong and they are done with me.",
+          mundane: "They got pulled into a busy afternoon, saw the notification, and forgot to hit send."
+        },
+        feedback: {
+          alarm: "That mild edit means they think my work is a disaster and I am failing.",
+          mundane: "They are just doing routine quality checks and want the final piece to land cleanly."
+        }
+      };
+
+      document.querySelectorAll(".example-chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          const key = chip.getAttribute("data-example");
+          const data = cbtExamples[key];
+          if (data) {
+            cbtAlarm.value = data.alarm;
+            cbtMundane.value = data.mundane;
+          }
+        });
+      });
+
+      cbtClear.addEventListener("click", function () {
+        cbtAlarm.value = "";
+        cbtMundane.value = "";
+        cbtAlarm.focus();
+      });
+
+      /* ======================================================================
+         7. LAYER 4: ONE-TAP COPY-PASTE SCRIPTS (OFFLINE & IFRAME SAFE)
+         ====================================================================== */
+      function copyTextSafely(text) {
+        const tempInput = document.createElement("textarea");
+        tempInput.value = text;
+        tempInput.setAttribute("readonly", "");
+        tempInput.style.position = "fixed";
+        tempInput.style.opacity = "0";
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        let success = false;
+        try {
+          success = document.execCommand("copy");
+        } catch (err) {
+          success = false;
+        }
+        document.body.removeChild(tempInput);
+        return success;
+      }
+
+      document.querySelectorAll(".copy-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const text = btn.getAttribute("data-copy") || "";
+          copyTextSafely(text);
+          const original = btn.textContent;
+          btn.textContent = "Copied!";
+          btn.classList.add("copied");
+          setTimeout(function () {
+            btn.textContent = original;
+            btn.classList.remove("copied");
+          }, 1600);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
