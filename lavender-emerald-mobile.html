@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lavender & Emerald Mobile Copy-Paste Helper</title>
+  <style>
+    :root {
+      --lavender-bg: #f3effb;
+      --lavender-surface: #ffffff;
+      --lavender-border: #d8ccf2;
+      --purple-primary: #6b46c1;
+      --purple-dark: #553c9a;
+      --emerald-accent: #10b981;
+      --emerald-dark: #059669;
+      --mint-bg: #ecfdf5;
+      --mint-border: #a7f3d0;
+      --text-main: #1f1b2e;
+      --text-muted: #5a5275;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, var(--lavender-bg) 0%, var(--mint-bg) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 640px;
+      background: var(--lavender-surface);
+      border: 1.5px solid var(--lavender-border);
+      border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(107, 70, 193, 0.12);
+      padding: 1.75rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--mint-bg);
+      color: var(--emerald-dark);
+      border: 1px solid var(--mint-border);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      color: var(--purple-dark);
+      margin-bottom: 0.4rem;
+    }
+
+    p.subtitle {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--purple-primary);
+      margin-bottom: 0.4rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      padding: 0.95rem;
+      border-radius: 12px;
+      border: 1.5px solid var(--lavender-border);
+      background: #faf8ff;
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    textarea:focus {
+      border-color: var(--purple-primary);
+      box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.15);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.65rem;
+      margin-top: 1rem;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--purple-primary);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(107, 70, 193, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--purple-dark);
+    }
+
+    .btn-emerald {
+      background: var(--emerald-accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-emerald:hover {
+      background: var(--emerald-dark);
+    }
+
+    .btn-mint {
+      background: var(--mint-bg);
+      color: var(--emerald-dark);
+      border: 1px solid var(--mint-border);
+    }
+
+    .btn-mint:hover {
+      background: #d1fae5;
+    }
+
+    .btn-ghost {
+      background: var(--lavender-bg);
+      color: var(--purple-dark);
+      border: 1px solid var(--lavender-border);
+    }
+
+    .btn-ghost:hover {
+      background: #e9e0fa;
+    }
+
+    .status {
+      margin-top: 0.9rem;
+      min-height: 1.4rem;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--emerald-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .status.error {
+      color: #b91c1c;
+    }
+
+    .palette-strip {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--lavender-border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      background: #f8f7fc;
+      border: 1px solid #e5e0f2;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">Mobile-Safe Clipboard &amp; Export</span>
+    <h1>Text Scratchpad &amp; Exporter</h1>
+    <p class="subtitle">
+      Designed to work cleanly on iOS Safari, Android Chrome, and desktop browsers with automatic clipboard fallbacks and one-tap file export.
+    </p>
+
+    <label for="contentBox">Your Text / Code</label>
+    <textarea id="contentBox" placeholder="Type, paste, or edit your content here...">Hello! This standalone HTML template uses a Lavender, Purple, Emerald, and Mint palette with mobile-safe copy, paste, and file export.</textarea>
+
+    <div class="actions">
+      <button type="button" class="btn-primary" id="copyBtn">Copy Text</button>
+      <button type="button" class="btn-mint" id="pasteBtn">Paste Text</button>
+      <button type="button" class="btn-emerald" id="exportBtn">Export .HTML</button>
+      <button type="button" class="btn-ghost" id="selectBtn">Select All</button>
+    </div>
+
+    <div id="statusMsg" class="status" role="status" aria-live="polite"></div>
+
+    <div class="palette-strip">
+      <span>Palette:</span>
+      <span class="swatch"><span class="dot" style="background:#f3effb;border:1px solid #cbb8f0;"></span>Lavender</span>
+      <span class="swatch"><span class="dot" style="background:#6b46c1;"></span>Purple</span>
+      <span class="swatch"><span class="dot" style="background:#10b981;"></span>Emerald</span>
+      <span class="swatch"><span class="dot" style="background:#ecfdf5;border:1px solid #a7f3d0;"></span>Mint</span>
+    </div>
+  </main>
+
+  <script>
+    const contentBox = document.getElementById('contentBox');
+    const copyBtn = document.getElementById('copyBtn');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const selectBtn = document.getElementById('selectBtn');
+    const statusMsg = document.getElementById('statusMsg');
+
+    function showStatus(message, isError = false) {
+      statusMsg.textContent = message;
+      statusMsg.className = isError ? 'status error' : 'status';
+    }
+
+    // Mobile-safe Copy with iOS Safari & legacy fallback
+    async function copyTextMobileSafe() {
+      const text = contentBox.value;
+      if (!text) {
+        showStatus('Nothing to copy.', true);
+        return;
+      }
+
+      // 1. Try modern Clipboard API first (must be inside user gesture)
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showStatus('Copied to clipboard!');
+          return;
+        } catch (err) {
+          // Fall through to execCommand fallback
+        }
+      }
+
+      // 2. Fallback for iOS Safari / non-HTTPS / WebViews
+      try {
+        const prevReadOnly = contentBox.readOnly;
+        contentBox.readOnly = false;
+        contentBox.focus();
+        contentBox.select();
+        contentBox.setSelectionRange(0, text.length); // Required for iOS
+
+        const successful = document.execCommand('copy');
+        contentBox.readOnly = prevReadOnly;
+
+        if (successful) {
+          showStatus('Copied to clipboard!');
+        } else {
+          showStatus('Tap "Select All" and use your device Copy menu.', true);
+        }
+      } catch (err) {
+        showStatus('Tap "Select All" and use your device Copy menu.', true);
+      }
+    }
+
+    // Mobile-safe Paste with graceful fallback
+    async function pasteTextMobileSafe() {
+      if (navigator.clipboard && navigator.clipboard.readText && window.isSecureContext) {
+        try {
+          const clipText = await navigator.clipboard.readText();
+          const start = contentBox.selectionStart ?? contentBox.value.length;
+          const end = contentBox.selectionEnd ?? contentBox.value.length;
+          contentBox.setRangeText(clipText, start, end, 'end');
+          contentBox.focus();
+          showStatus('Pasted from clipboard!');
+          return;
+        } catch (err) {
+          // Browsers like iOS Safari show a native "Paste" callout or block programmatic readText
+        }
+      }
+
+      contentBox.focus();
+      showStatus('Tap inside the box and select "Paste" from your keyboard or menu.');
+    }
+
+    // Select all helper for manual mobile copy
+    function selectAllText() {
+      contentBox.focus();
+      contentBox.select();
+      contentBox.setSelectionRange(0, contentBox.value.length);
+      showStatus('Text selected.');
+    }
+
+    // Export current document as a self-contained HTML file
+    function exportHtmlFile() {
+      // Sync textarea value attribute so exported HTML preserves user edits
+      contentBox.textContent = contentBox.value;
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'lavender-emerald-page.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      showStatus('Exported lavender-emerald-page.html');
+    }
+
+    copyBtn.addEventListener('click', copyTextMobileSafe);
+    pasteBtn.addEventListener('click', pasteTextMobileSafe);
+    selectBtn.addEventListener('click', selectAllText);
+    exportBtn.addEventListener('click', exportHtmlFile);
+  </script>
+</body>
+</html>
