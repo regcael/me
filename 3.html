@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuietDBT — Personal Low-Friction DBT Toolkit</title>
+
+  <!-- Google Fonts: Inter (clean sans-serif) & Lora (calm editorial serif) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Lora', 'Georgia', 'serif'],
+          },
+          colors: {
+            lavmist: '#F7F5FA',
+            lavcard: '#FCFBFE',
+            lavender: {
+              50: '#F5F2FA',
+              100: '#EAE3F5',
+              200: '#D6C8EC',
+              300: '#BCA5DF',
+              500: '#7E57C2',
+              600: '#6944AB',
+              700: '#53338D',
+              800: '#3D2569',
+            },
+            emeraldcalm: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              200: '#A7F3D0',
+              500: '#10B981',
+              600: '#059669',
+              700: '#047857',
+            },
+            mint: {
+              50: '#F0FDF9',
+              100: '#CCFBF1',
+              200: '#99F6E4',
+              300: '#5EEAD4',
+              600: '#0D9488',
+              700: '#0F766E',
+            },
+            plumdark: {
+              950: '#131118',
+              900: '#18151F',
+              800: '#211D2B',
+              700: '#2D273A',
+              600: '#3C354D',
+            },
+            robin: {
+              50: '#EFF8FF',
+              100: '#DBEFFE',
+              200: '#BFE0FD',
+              500: '#3B82F6',
+              600: '#2563EB',
+              700: '#1D4ED8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Smooth theme transitions */
+    body, .theme-transition {
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    /* Hide scrollbar for clean horizontal tab bar on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Gentle breathing circle transition */
+    #breath-circle {
+      transition: transform 1.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.6s ease, box-shadow 0.6s ease;
+    }
+
+    /* Subtle hydrate button pulse */
+    @keyframes gentlePulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .pulse-once {
+      animation: gentlePulse 0.35s ease-in-out;
+    }
+
+    /* Live voice listening pulse */
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(126, 87, 194, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(126, 87, 194, 0); }
+    }
+    .mic-listening {
+      animation: micPulse 1.3s infinite ease-in-out;
+    }
+
+    /* Prevent iOS tap highlight flicker */
+    button, a, input, select, textarea, label {
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+
+<body class="bg-lavmist text-[#262130] dark:bg-plumdark-900 dark:text-[#E2DFEC] font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       STICKY TOP BAR
+       ========================================================= -->
+  <header class="sticky top-0 z-30 bg-lavmist/95 dark:bg-plumdark-900/95 backdrop-blur-md border-b border-lavender-200/70 dark:border-plumdark-700">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-3">
+      <!-- Brand Title -->
+      <div class="flex flex-col min-w-0">
+        <h1 class="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-lavender-800 dark:text-[#EDE8F7] leading-tight truncate">
+          QuietDBT
+        </h1>
+        <p class="text-xs text-[#6B637A] dark:text-[#A49CB5] hidden sm:block">
+          Personal Low-Friction DBT Toolkit
+        </p>
+      </div>
+
+      <!-- Right Controls: Voice Auto-Speak, Stop Speaking, Hydrate Counter, Low-Stim Dark Mode -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <!-- Voice Auto-Speak Toggle -->
+        <button
+          id="voice-toggle-btn"
+          type="button"
+          title="Toggle Voice Auto-Speak"
+          class="min-h-[40px] flex items-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-medium bg-lavcard hover:bg-lavender-100 text-lavender-700 dark:bg-plumdark-800 dark:hover:bg-plumdark-700 dark:text-lavender-200 border border-lavender-200 dark:border-plumdark-600 transition cursor-pointer select-none touch-manipulation"
+        >
+          <span id="voice-toggle-icon" aria-hidden="true">🔇</span>
+          <span id="voice-toggle-label" class="hidden sm:inline">Voice Off</span>
+        </button>
+
+        <!-- Stop Speaking Button (only visible when speaking) -->
+        <button
+          id="stop-speaking-btn"
+          type="button"
+          title="Stop Speaking"
+          class="hidden min-h-[40px] items-center gap-1 px-3 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#F7E8EF] hover:bg-[#EED6E2] text-[#8E3B61] dark:bg-[#3A2230] dark:hover:bg-[#492A3C] dark:text-[#ECA8C6] border border-[#E5C1D2] dark:border-[#5C354A] transition cursor-pointer select-none touch-manipulation"
+        >
+          <span aria-hidden="true">⏹</span>
+          <span class="hidden sm:inline">Stop</span>
+        </button>
+
+        <!-- Hydrate Counter -->
+        <button
+          id="hydrate-btn"
+          type="button"
+          title="Log a sip of water"
+          class="min-h-[40px] flex items-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-medium bg-mint-100 hover:bg-mint-200/80 text-emeraldcalm-700 dark:bg-plumdark-800 dark:hover:bg-plumdark-700 dark:text-mint-300 border border-mint-200 dark:border-plumdark-600 transition cursor-pointer select-none touch-manipulation"
+        >
+          <span aria-hidden="true">💧</span>
+          <span class="hidden sm:inline">Hydrate</span>
+          <span id="hydrate-count" class="ml-0.5 px-1.5 py-0.5 rounded-full bg-white/90 dark:bg-plumdark-900 text-xs font-semibold">0</span>
+        </button>
+
+        <!-- Low-Stim Dark Mode Toggle -->
+        <button
+          id="theme-toggle-btn"
+          type="button"
+          aria-label="Toggle Low-Stim Dark Mode"
+          class="min-h-[40px] flex items-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-medium bg-lavcard hover:bg-lavender-100 text-lavender-700 dark:bg-plumdark-800 dark:hover:bg-plumdark-700 dark:text-lavender-200 border border-lavender-200 dark:border-plumdark-600 transition cursor-pointer select-none touch-manipulation"
+        >
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+          <span id="theme-label" class="hidden sm:inline">Low-Stim</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         NAVIGATION TABS (6 Tabs)
+         ========================================================= -->
+    <nav class="max-w-4xl mx-auto px-4 sm:px-6 pb-2.5 overflow-x-auto no-scrollbar" aria-label="Toolkit Sections">
+      <div class="flex items-center gap-1.5 sm:gap-2 min-w-max" role="tablist">
+        <button data-tab="sos" role="tab" aria-selected="true" type="button" class="tab-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+          SOS &amp; Reset
+        </button>
+        <button data-tab="decoder" role="tab" aria-selected="false" type="button" class="tab-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+          Body Decoder
+        </button>
+        <button data-tab="airlock" role="tab" aria-selected="false" type="button" class="tab-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+          Vent Airlock
+        </button>
+        <button data-tab="scripts" role="tab" aria-selected="false" type="button" class="tab-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+          Script Bank
+        </button>
+        <button data-tab="parking" role="tab" aria-selected="false" type="button" class="tab-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+          72h Park &amp; Recovery
+        </button>
+        <button data-tab="crew" role="tab" aria-selected="false" type="button" class="tab-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+          Crew Huddle
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       MAIN CONTENT CONTAINER
+       ========================================================= -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+
+    <!-- =======================================================
+         COMPANION CO-PILOT BAR
+         ======================================================= -->
+    <section
+      id="copilot-bar"
+      aria-label="Companion Co-Pilot"
+      class="bg-lavcard dark:bg-plumdark-800 rounded-2xl border border-lavender-200/80 dark:border-plumdark-700 shadow-sm p-3.5 sm:p-4 space-y-3"
+    >
+      <!-- Companion Selector Pills -->
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#6B637A] dark:text-[#A49CB5] mr-1">Co-Pilot:</span>
+          <button data-companion="dave" type="button" class="copilot-pill min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation">
+            🐕 Dave
+          </button>
+          <button data-companion="plushie" type="button" class="copilot-pill min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation">
+            🧸 Mr Plushie
+          </button>
+          <button data-companion="robin" type="button" class="copilot-pill min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation">
+            🐦 Robin
+          </button>
+          <button data-companion="quiet" type="button" class="copilot-pill min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation">
+            🔇 Quiet
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Companion Message Body -->
+      <div id="copilot-body" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-lavender-200/70 dark:border-plumdark-700">
+        <div class="flex items-start gap-3 min-w-0">
+          <div id="copilot-avatar" class="w-10 h-10 rounded-2xl flex items-center justify-center text-xl shrink-0 border bg-emeraldcalm-50 dark:bg-plumdark-700 border-emeraldcalm-200 dark:border-emeraldcalm-700/60">
+            🐕
+          </div>
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="copilot-name" class="font-serif text-sm font-semibold text-lavender-800 dark:text-[#EDE8F7]">Dave</span>
+              <span id="copilot-role" class="text-[11px] text-[#6B637A] dark:text-[#A49CB5]">Steady Grounding Anchor</span>
+            </div>
+            <p id="copilot-line" class="text-xs sm:text-sm text-[#262130] dark:text-[#E5E2F0] leading-relaxed">
+              Heavy paw on your knee. You do not have to solve the whole week—just take one slow breath with me.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+          <button
+            id="copilot-speak-btn"
+            type="button"
+            class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium bg-mint-100 hover:bg-mint-200 text-emeraldcalm-700 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-mint-300 border border-mint-200/70 dark:border-plumdark-600 transition cursor-pointer touch-manipulation"
+          >
+            🔊 Speak
+          </button>
+          <button
+            id="copilot-nudge-btn"
+            type="button"
+            class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium bg-lavender-100 hover:bg-lavender-200 text-lavender-800 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-lavender-200 border border-lavender-200/70 dark:border-plumdark-600 transition cursor-pointer touch-manipulation"
+          >
+            ✨ Nudge
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TAB 1: SOS & RESET (Distress Tolerance / TIPP)
+         ======================================================= -->
+    <section id="tab-sos" class="tab-panel space-y-6">
+
+      <!-- Physiological Sigh Pacer -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 sm:p-8 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div>
+            <h2 class="font-serif text-xl font-semibold text-lavender-800 dark:text-[#EDE8F7]">Physiological Sigh Pacer</h2>
+            <p class="text-sm text-[#6B637A] dark:text-[#A49CB5]">Double nasal inhale + long, slow exhale to calm the nervous system.</p>
+          </div>
+          <div class="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
+            <label class="min-h-[40px] inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-lavender-50 dark:bg-plumdark-700 text-lavender-800 dark:text-lavender-200 text-xs font-medium border border-lavender-200/80 dark:border-plumdark-600 cursor-pointer select-none touch-manipulation">
+              <input id="pacer-voice-checkbox" type="checkbox" checked class="h-4 w-4 accent-emeraldcalm-600 cursor-pointer" />
+              <span>Voice Cues</span>
+            </label>
+            <div class="min-h-[40px] inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-mint-100 dark:bg-plumdark-700 text-emeraldcalm-700 dark:text-mint-300 text-xs font-medium border border-mint-200/80 dark:border-plumdark-600">
+              <span>Round</span>
+              <span id="breath-round" class="font-semibold">0 / 3</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Breathing Circle -->
+        <div class="flex flex-col items-center justify-center py-6">
+          <div class="relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center">
+            <div id="breath-ring" class="absolute inset-0 rounded-full border border-lavender-300/70 dark:border-plumdark-600 opacity-75 pointer-events-none"></div>
+            <div
+              id="breath-circle"
+              class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-mint-100 to-lavender-100 dark:from-plumdark-700 dark:to-lavender-800/60 border-2 border-emeraldcalm-500/40 dark:border-mint-300/40 flex items-center justify-center text-center p-4 shadow-sm"
+              style="transform: scale(1);"
+            >
+              <span id="breath-instruction" class="text-sm sm:text-base font-medium text-emeraldcalm-700 dark:text-mint-200 leading-snug">
+                Ready
+              </span>
+            </div>
+          </div>
+
+          <!-- Pacer Controls -->
+          <div class="mt-8 flex items-center gap-3">
+            <button
+              id="breath-toggle-btn"
+              type="button"
+              class="min-h-[44px] px-5 py-2.5 rounded-xl bg-emeraldcalm-600 hover:bg-emeraldcalm-700 text-white text-sm font-medium transition cursor-pointer shadow-sm touch-manipulation"
+            >
+              Start Pacer
+            </button>
+            <button
+              id="breath-reset-btn"
+              type="button"
+              class="min-h-[44px] px-4 py-2.5 rounded-xl bg-lavender-100 hover:bg-lavender-200/80 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 text-lavender-800 dark:text-lavender-200 text-sm font-medium transition cursor-pointer touch-manipulation"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick TIPP & Hardware Check -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="font-serif text-lg font-semibold text-lavender-800 dark:text-[#EDE8F7]">Quick TIPP &amp; Hardware Check</h2>
+            <p class="text-xs sm:text-sm text-[#6B637A] dark:text-[#A49CB5]">Tap any physical reset you have done.</p>
+          </div>
+          <button id="tipp-clear-btn" type="button" class="min-h-[40px] px-2 text-xs text-lavender-600 hover:text-lavender-800 dark:text-lavender-300 dark:hover:text-white underline cursor-pointer touch-manipulation">
+            Clear
+          </button>
+        </div>
+        <div id="tipp-pills" class="flex flex-wrap gap-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Sensory Reset Menu -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm">
+        <h2 class="font-serif text-lg font-semibold text-lavender-800 dark:text-[#EDE8F7] mb-1">Sensory Reset Menu</h2>
+        <p class="text-xs sm:text-sm text-[#6B637A] dark:text-[#A49CB5] mb-4">Pick your current battery level. Do just one item and ignore the rest.</p>
+
+        <div class="flex flex-wrap gap-2 mb-5">
+          <button data-tier="0" type="button" class="tier-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+            Tier 0: Horizontal (0%)
+          </button>
+          <button data-tier="1" type="button" class="tier-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+            Tier 1: Arm's Reach (2%)
+          </button>
+          <button data-tier="2" type="button" class="tier-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+            Tier 2: Tiny Shift (5%)
+          </button>
+        </div>
+
+        <div id="sensory-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TAB 2: BODY DECODER (Alexithymia-Friendly Mindfulness)
+         ======================================================= -->
+    <section id="tab-decoder" class="tab-panel hidden space-y-6">
+
+      <!-- Sensation Grid -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm">
+        <h2 class="font-serif text-xl font-semibold text-lavender-800 dark:text-[#EDE8F7] mb-1">Body-First Sensation Decoder</h2>
+        <p class="text-sm text-[#6B637A] dark:text-[#A49CB5] mb-5">Skip guessing the emotion word. Tap what your body physically feels right now.</p>
+
+        <div id="sensation-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Decoder Result Card -->
+        <div id="decoder-result" class="mt-6 hidden rounded-2xl bg-mint-50 dark:bg-plumdark-700/80 border border-mint-200 dark:border-emeraldcalm-700/60 p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap border-b border-mint-200/80 dark:border-plumdark-600 pb-3">
+            <h3 id="dec-title" class="font-serif text-lg font-semibold text-emeraldcalm-700 dark:text-mint-200"></h3>
+            <div class="flex items-center gap-2">
+              <span class="text-xs uppercase tracking-wider font-medium text-lavender-600 dark:text-lavender-300">Hardware Readout</span>
+              <button
+                id="dec-read-btn"
+                type="button"
+                class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-plumdark-800 hover:bg-mint-100 dark:hover:bg-plumdark-600 text-emeraldcalm-700 dark:text-mint-300 border border-mint-200 dark:border-plumdark-600 transition cursor-pointer touch-manipulation"
+              >
+                🔊 Read Aloud
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-[#6B637A] dark:text-[#A49CB5] mb-1">Likely Underlying State</p>
+              <p id="dec-state" class="text-[#262130] dark:text-[#E5E2F0] leading-relaxed"></p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-lavender-700 dark:text-lavender-300 mb-1">AuDHD / Alexithymia Wildcard</p>
+              <p id="dec-wildcard" class="text-[#262130] dark:text-[#E5E2F0] leading-relaxed"></p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-emeraldcalm-700 dark:text-mint-300 mb-1">Fast First-Aid Move</p>
+              <p id="dec-move" class="font-medium text-lavender-800 dark:text-[#EDE8F7] leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Toggleable EF Glitch vs Emotional Threat Mini-Audit -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm">
+        <button
+          id="audit-toggle-btn"
+          type="button"
+          class="w-full min-h-[44px] flex items-center justify-between text-left cursor-pointer touch-manipulation"
+        >
+          <div>
+            <h2 class="font-serif text-lg font-semibold text-lavender-800 dark:text-[#EDE8F7]">EF Glitch vs. Emotional Threat Mini-Audit</h2>
+            <p class="text-xs sm:text-sm text-[#6B637A] dark:text-[#A49CB5]">3 quick questions to spot which domino tipped first.</p>
+          </div>
+          <span id="audit-chevron" class="text-lg text-lavender-600 dark:text-lavender-300 transition-transform pl-2">▾</span>
+        </button>
+
+        <div id="audit-body" class="hidden mt-5 pt-5 border-t border-lavender-200/80 dark:border-plumdark-700 space-y-5">
+          <div class="space-y-2">
+            <p class="text-sm font-medium">1. What triggered it right before the shift?</p>
+            <div class="flex flex-wrap gap-2">
+              <button data-q="q1" data-val="ef" type="button" class="audit-opt min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm border transition cursor-pointer touch-manipulation">Task, noise, clutter, or transition</button>
+              <button data-q="q1" data-val="emo" type="button" class="audit-opt min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm border transition cursor-pointer touch-manipulation">Relational cue, tone shift, or delay</button>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <p class="text-sm font-medium">2. What feels physically louder right now?</p>
+            <div class="flex flex-wrap gap-2">
+              <button data-q="q2" data-val="ef" type="button" class="audit-opt min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm border transition cursor-pointer touch-manipulation">Brain fog, static, or mental gridlock</button>
+              <button data-q="q2" data-val="emo" type="button" class="audit-opt min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm border transition cursor-pointer touch-manipulation">Stomach drop, tight chest, or alarm</button>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <p class="text-sm font-medium">3. What would drop your heart rate fastest?</p>
+            <div class="flex flex-wrap gap-2">
+              <button data-q="q3" data-val="ef" type="button" class="audit-opt min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm border transition cursor-pointer touch-manipulation">Quiet room, simple checklist, or a break</button>
+              <button data-q="q3" data-val="emo" type="button" class="audit-opt min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm border transition cursor-pointer touch-manipulation">Reassurance, emotional safety, or cooling off</button>
+            </div>
+          </div>
+
+          <div id="audit-result" class="hidden rounded-xl p-4 bg-mint-50 dark:bg-plumdark-700 border border-mint-200 dark:border-emeraldcalm-700/60 text-sm">
+            <p id="audit-result-title" class="font-semibold text-emeraldcalm-700 dark:text-mint-200 mb-1"></p>
+            <p id="audit-result-desc" class="text-[#262130] dark:text-[#E2DFEC]"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TAB 3: VENT AIRLOCK (STOP Skill & Check the Facts)
+         ======================================================= -->
+    <section id="tab-airlock" class="tab-panel hidden space-y-6">
+
+      <!-- 3-Word Checkpoint Pills -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-lavender-100 text-lavender-800 dark:bg-plumdark-800 dark:text-lavender-200 border border-lavender-200 dark:border-plumdark-700">
+          Logistics, not lore
+        </span>
+        <span class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-mint-100 text-emeraldcalm-700 dark:bg-plumdark-800 dark:text-mint-300 border border-mint-200 dark:border-plumdark-700">
+          Body first, text later
+        </span>
+        <span class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-emeraldcalm-50 text-emeraldcalm-700 dark:bg-plumdark-800 dark:text-emeraldcalm-200 border border-emeraldcalm-200 dark:border-plumdark-700">
+          Fuel dip, not soul crisis
+        </span>
+      </div>
+
+      <!-- Safe Draft Box -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-serif text-xl font-semibold text-lavender-800 dark:text-[#EDE8F7]">Safe Draft Airlock</h2>
+            <p class="text-xs sm:text-sm text-[#6B637A] dark:text-[#A49CB5]">Nothing typed or dictated here is ever sent or saved permanently.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button
+              id="vent-mic-btn"
+              type="button"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-lavender-100 hover:bg-lavender-200 text-lavender-800 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-lavender-200 border border-lavender-200 dark:border-plumdark-600 transition cursor-pointer touch-manipulation flex items-center gap-1.5"
+            >
+              <span>🎙️</span>
+              <span id="vent-mic-label">Dictate</span>
+            </button>
+            <button
+              id="shred-btn"
+              type="button"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#F7E8EF] hover:bg-[#EED6E2] text-[#8E3B61] dark:bg-[#3A2230] dark:hover:bg-[#492A3C] dark:text-[#ECA8C6] transition cursor-pointer touch-manipulation"
+            >
+              Shred &amp; Clear
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          id="vent-textarea"
+          rows="5"
+          placeholder="Dump the unfiltered draft here—not in the chat window..."
+          class="w-full rounded-xl p-4 text-sm sm:text-base bg-lavmist dark:bg-plumdark-900 border border-lavender-200 dark:border-plumdark-700 text-[#262130] dark:text-[#E5E2F0] placeholder-[#8C849C] focus:outline-none focus:ring-2 focus:ring-lavender-500/40 resize-y"
+        ></textarea>
+
+        <!-- Cooldown Timer -->
+        <div class="pt-2 border-t border-lavender-200/80 dark:border-plumdark-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-medium uppercase tracking-wide text-[#6B637A] dark:text-[#A49CB5] mr-1">Cooldown:</span>
+            <button data-mins="5" type="button" class="timer-preset min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium bg-lavender-100 hover:bg-lavender-200 text-lavender-800 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-lavender-200 transition cursor-pointer touch-manipulation">5m</button>
+            <button data-mins="10" type="button" class="timer-preset min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium bg-lavender-100 hover:bg-lavender-200 text-lavender-800 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-lavender-200 transition cursor-pointer touch-manipulation">10m</button>
+            <button data-mins="20" type="button" class="timer-preset min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium bg-mint-100 hover:bg-mint-200 text-emeraldcalm-700 dark:bg-plumdark-700 dark:text-mint-300 transition cursor-pointer touch-manipulation">20m</button>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span id="timer-display" class="font-mono text-xl font-semibold text-lavender-800 dark:text-[#EDE8F7] tabular-nums">20:00</span>
+            <button id="timer-toggle-btn" type="button" class="min-h-[40px] px-4 py-1.5 rounded-xl bg-emeraldcalm-600 hover:bg-emeraldcalm-700 text-white text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+              Start
+            </button>
+            <button id="timer-reset-btn" type="button" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-lavender-100 hover:bg-lavender-200 text-lavender-800 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-lavender-200 text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boring Excuse Prompt (Check the Facts) -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif text-lg font-semibold text-lavender-800 dark:text-[#EDE8F7]">Check the Facts: Boring Excuse</h2>
+            <p class="text-xs sm:text-sm text-[#6B637A] dark:text-[#A49CB5]">Write one aggressively mundane explanation for what happened.</p>
+          </div>
+          <div class="flex items-center gap-2 self-start sm:self-auto">
+            <button
+              id="random-excuse-btn"
+              type="button"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-medium bg-lavender-100 hover:bg-lavender-200 text-lavender-700 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-lavender-200 transition cursor-pointer touch-manipulation"
+            >
+              Give me a random boring excuse
+            </button>
+            <button
+              id="read-excuse-btn"
+              type="button"
+              title="Read boring excuse aloud"
+              class="min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium bg-mint-100 hover:bg-mint-200 text-emeraldcalm-700 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-mint-300 border border-mint-200/70 dark:border-plumdark-600 transition cursor-pointer touch-manipulation"
+            >
+              🔊
+            </button>
+          </div>
+        </div>
+
+        <input
+          id="boring-excuse-input"
+          type="text"
+          placeholder="e.g., They replied briefly because their hands were full..."
+          class="w-full rounded-xl px-4 py-3 text-sm bg-lavmist dark:bg-plumdark-900 border border-lavender-200 dark:border-plumdark-700 text-[#262130] dark:text-[#E5E2F0] placeholder-[#8C849C] focus:outline-none focus:ring-2 focus:ring-lavender-500/40"
+        />
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TAB 4: SCRIPT BANK (Interpersonal Effectiveness)
+         ======================================================= -->
+    <section id="tab-scripts" class="tab-panel hidden space-y-6">
+
+      <div id="script-categories" class="space-y-6">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Add Custom Script Form -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm">
+        <h2 class="font-serif text-lg font-semibold text-lavender-800 dark:text-[#EDE8F7] mb-1">+ Add My Own Script</h2>
+        <p class="text-xs sm:text-sm text-[#6B637A] dark:text-[#A49CB5] mb-4">Saved locally on your device for zero-RAM moments.</p>
+
+        <form id="add-script-form" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <select
+              id="new-script-category"
+              class="min-h-[42px] rounded-xl px-3.5 py-2.5 text-sm bg-lavmist dark:bg-plumdark-900 border border-lavender-200 dark:border-plumdark-700 text-[#262130] dark:text-[#E5E2F0] focus:outline-none focus:ring-2 focus:ring-lavender-500/40"
+            >
+              <option value="Late Replies">Late Replies</option>
+              <option value="Rejection Spike Pauses">Rejection Spike Pauses</option>
+              <option value="Commitment Brakes">Commitment Brakes</option>
+              <option value="Clean Repair">Clean Repair</option>
+            </select>
+            <div class="sm:col-span-2 flex items-center gap-2">
+              <input
+                id="new-script-text"
+                type="text"
+                required
+                placeholder="Write your calm, copy-paste script..."
+                class="flex-1 min-h-[42px] rounded-xl px-4 py-2.5 text-sm bg-lavmist dark:bg-plumdark-900 border border-lavender-200 dark:border-plumdark-700 text-[#262130] dark:text-[#E5E2F0] placeholder-[#8C849C] focus:outline-none focus:ring-2 focus:ring-lavender-500/40"
+              />
+              <button
+                id="script-mic-btn"
+                type="button"
+                title="Dictate script"
+                class="min-h-[42px] px-3 py-2 rounded-xl text-sm bg-lavender-100 hover:bg-lavender-200 text-lavender-800 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-lavender-200 border border-lavender-200 dark:border-plumdark-600 transition cursor-pointer touch-manipulation shrink-0"
+              >
+                🎙️
+              </button>
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="min-h-[42px] px-5 py-2 rounded-xl bg-lavender-600 hover:bg-lavender-700 text-white text-sm font-medium transition cursor-pointer touch-manipulation"
+          >
+            Save Script
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TAB 5: 72H PARK & RECOVERY (Impulse Buffer & Validation)
+         ======================================================= -->
+    <section id="tab-parking" class="tab-panel hidden space-y-6">
+
+      <!-- 72-Hour Parking Lot -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm space-y-4">
+        <div>
+          <h2 class="font-serif text-xl font-semibold text-lavender-800 dark:text-[#EDE8F7]">72-Hour Parking Lot</h2>
+          <p class="text-xs sm:text-sm text-[#6B637A] dark:text-[#A49CB5]">Park impulse buys, sudden pivots, or shiny hyperfixations for three sleeps.</p>
+        </div>
+
+        <form id="parking-form" class="flex flex-col sm:flex-row gap-2.5">
+          <div class="flex-1 flex items-center gap-2">
+            <input
+              id="parking-input"
+              type="text"
+              required
+              placeholder="e.g., Buy a full calligraphy starter kit..."
+              class="flex-1 min-h-[42px] rounded-xl px-4 py-2.5 text-sm bg-lavmist dark:bg-plumdark-900 border border-lavender-200 dark:border-plumdark-700 text-[#262130] dark:text-[#E5E2F0] placeholder-[#8C849C] focus:outline-none focus:ring-2 focus:ring-lavender-500/40"
+            />
+            <button
+              id="parking-mic-btn"
+              type="button"
+              title="Dictate item to park"
+              class="min-h-[42px] px-3 py-2 rounded-xl text-sm bg-lavender-100 hover:bg-lavender-200 text-lavender-800 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-lavender-200 border border-lavender-200 dark:border-plumdark-600 transition cursor-pointer touch-manipulation shrink-0"
+            >
+              🎙️
+            </button>
+          </div>
+          <button
+            type="submit"
+            class="min-h-[42px] px-5 py-2.5 rounded-xl bg-lavender-600 hover:bg-lavender-700 text-white text-sm font-medium transition cursor-pointer whitespace-nowrap touch-manipulation"
+          >
+            Park for 72h
+          </button>
+        </form>
+
+        <div id="parking-list" class="space-y-2.5 pt-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Post-Loop Recovery Checklist -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="font-serif text-lg font-semibold text-lavender-800 dark:text-[#EDE8F7]">Post-Loop Recovery Checklist</h2>
+            <p class="text-xs sm:text-sm text-[#6B637A] dark:text-[#A49CB5]">Order of operations after a spiral has already fired.</p>
+          </div>
+          <button id="recovery-reset-btn" type="button" class="min-h-[40px] px-2 text-xs text-lavender-600 hover:text-lavender-800 dark:text-lavender-300 dark:hover:text-white underline cursor-pointer touch-manipulation">
+            Reset
+          </button>
+        </div>
+        <div id="recovery-list" class="space-y-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Self-Validation Card -->
+      <div class="bg-gradient-to-br from-lavender-50 to-mint-50 dark:from-plumdark-800 dark:to-plumdark-800 rounded-2xl p-6 border border-lavender-200 dark:border-plumdark-700 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <p class="text-xs font-semibold uppercase tracking-wider text-emeraldcalm-700 dark:text-mint-300">Grounded Validation</p>
+          <p id="validation-quote" class="font-serif text-base sm:text-lg text-lavender-800 dark:text-[#EDE8F7] leading-relaxed"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 self-start sm:self-center">
+          <button
+            id="read-validation-btn"
+            type="button"
+            class="min-h-[40px] px-3.5 py-2 rounded-xl bg-mint-100 hover:bg-mint-200 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 text-emeraldcalm-700 dark:text-mint-200 border border-mint-200 dark:border-plumdark-600 text-xs sm:text-sm font-medium transition cursor-pointer whitespace-nowrap touch-manipulation"
+          >
+            🔊 Read
+          </button>
+          <button
+            id="next-validation-btn"
+            type="button"
+            class="min-h-[40px] px-4 py-2 rounded-xl bg-white dark:bg-plumdark-700 hover:bg-mint-100 dark:hover:bg-plumdark-600 text-emeraldcalm-700 dark:text-mint-200 border border-mint-200 dark:border-plumdark-600 text-xs sm:text-sm font-medium transition cursor-pointer whitespace-nowrap touch-manipulation"
+          >
+            Show another
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TAB 6: CREW HUDDLE (Dave, Mr Plushie, Robin + Voice Studio)
+         ======================================================= -->
+    <section id="tab-crew" class="tab-panel hidden space-y-6">
+
+      <!-- Interactive Crew Check-in Chat -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm space-y-4">
+        <div>
+          <h2 class="font-serif text-xl font-semibold text-lavender-800 dark:text-[#EDE8F7]">Crew Huddle Check-In</h2>
+          <p class="text-xs sm:text-sm text-[#6B637A] dark:text-[#A49CB5]">Talk to Dave 🐕, Mr Plushie 🧸, Robin 🐦 the Blue Menace, or all three at once. Works 100% offline.</p>
+        </div>
+
+        <!-- Target Selector -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs font-medium text-[#6B637A] dark:text-[#A49CB5] mr-1">Talk to:</span>
+          <button data-target="all" type="button" class="huddle-target-btn min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation">
+            ✨ All 3 (Group Huddle)
+          </button>
+          <button data-target="dave" type="button" class="huddle-target-btn min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation">
+            🐕 Dave
+          </button>
+          <button data-target="plushie" type="button" class="huddle-target-btn min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation">
+            🧸 Mr Plushie
+          </button>
+          <button data-target="robin" type="button" class="huddle-target-btn min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation">
+            🐦 Robin
+          </button>
+        </div>
+
+        <!-- Quick-Tap Prompt Chips -->
+        <div id="huddle-chips" class="flex flex-wrap gap-2">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Chat Feed -->
+        <div
+          id="huddle-feed"
+          class="space-y-3 max-h-80 overflow-y-auto pr-1 py-2 border-y border-lavender-200/70 dark:border-plumdark-700"
+        >
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Chat Input Form -->
+        <form id="huddle-form" class="flex flex-col sm:flex-row gap-2.5">
+          <div class="flex-1 flex items-center gap-2">
+            <input
+              id="huddle-input"
+              type="text"
+              placeholder="Tell the crew what is going on—or tap Dictate..."
+              class="flex-1 min-h-[42px] rounded-xl px-4 py-2.5 text-sm bg-lavmist dark:bg-plumdark-900 border border-lavender-200 dark:border-plumdark-700 text-[#262130] dark:text-[#E5E2F0] placeholder-[#8C849C] focus:outline-none focus:ring-2 focus:ring-lavender-500/40"
+            />
+            <button
+              id="huddle-mic-btn"
+              type="button"
+              title="Dictate message"
+              class="min-h-[42px] px-3.5 py-2 rounded-xl text-sm bg-lavender-100 hover:bg-lavender-200 text-lavender-800 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-lavender-200 border border-lavender-200 dark:border-plumdark-600 transition cursor-pointer touch-manipulation shrink-0"
+            >
+              🎙️
+            </button>
+          </div>
+          <button
+            type="submit"
+            class="min-h-[42px] px-5 py-2.5 rounded-xl bg-lavender-600 hover:bg-lavender-700 text-white text-sm font-medium transition cursor-pointer whitespace-nowrap touch-manipulation"
+          >
+            Send
+          </button>
+        </form>
+      </div>
+
+      <!-- Collapsible Voice Studio Panel -->
+      <div class="bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm">
+        <button
+          id="studio-toggle-btn"
+          type="button"
+          class="w-full min-h-[44px] flex items-center justify-between text-left cursor-pointer touch-manipulation"
+        >
+          <div>
+            <h2 class="font-serif text-lg font-semibold text-lavender-800 dark:text-[#EDE8F7]">Voice Studio</h2>
+            <p class="text-xs sm:text-sm text-[#6B637A] dark:text-[#A49CB5]">Select system voices and tune Pitch &amp; Speed for Dave, Mr Plushie, and Robin.</p>
+          </div>
+          <span id="studio-chevron" class="text-lg text-lavender-600 dark:text-lavender-300 transition-transform pl-2">▾</span>
+        </button>
+
+        <div id="studio-body" class="hidden mt-5 pt-5 border-t border-lavender-200/80 dark:border-plumdark-700 space-y-4">
+          <div id="voice-studio-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Toast Notification (never intercepts touches) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-lavender-800 text-lavmist dark:bg-mint-200 dark:text-plumdark-950 text-xs sm:text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50 text-center max-w-[90vw]"
+  >
+    Copied!
+  </div>
+
+  <!-- =========================================================
+       APPLICATION LOGIC (DEFENSIVE & TOUCH-FIRST)
+       ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------
+         SAFE HELPERS
+         --------------------------------------------------------- */
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function loadState(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw !== null ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveState(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // Ignore storage errors gracefully
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* ---------------------------------------------------------
+         TOAST NOTIFICATION
+         --------------------------------------------------------- */
+      const toastEl = byId('toast');
+      let toastTimeout = null;
+
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(function () {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 2000);
+      }
+
+      /* ---------------------------------------------------------
+         MOBILE-SAFE CLIPBOARD COPY
+         --------------------------------------------------------- */
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (e) {
+          // Fallback below
+        }
+
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.top = '0';
+          textarea.style.left = '0';
+          textarea.style.width = '2em';
+          textarea.style.height = '2em';
+          textarea.style.padding = '0';
+          textarea.style.border = 'none';
+          textarea.style.outline = 'none';
+          textarea.style.boxShadow = 'none';
+          textarea.style.background = 'transparent';
+          textarea.style.fontSize = '16px';
+          textarea.style.opacity = '0.01';
+
+          document.body.appendChild(textarea);
+          textarea.focus({ preventScroll: true });
+          textarea.select();
+          textarea.setSelectionRange(0, textarea.value.length);
+
+          const ok = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          return ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      /* ---------------------------------------------------------
+         PRIORITY 1: TAB NAVIGATION, THEME TOGGLE & HYDRATE COUNTER
+         (Bound first so core UI always responds instantly)
+         --------------------------------------------------------- */
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      function setActiveTab(tabId) {
+        tabBtns.forEach(function (btn) {
+          const active = btn.dataset.tab === tabId;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          if (active) {
+            btn.className = 'tab-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation bg-lavender-600 text-white shadow-sm';
+          } else {
+            btn.className = 'tab-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation text-[#5B526B] hover:bg-lavender-100/80 dark:text-[#A49CB5] dark:hover:bg-plumdark-800';
+          }
+        });
+
+        tabPanels.forEach(function (panel) {
+          panel.classList.toggle('hidden', panel.id !== 'tab-' + tabId);
+        });
+      }
+
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setActiveTab(btn.dataset.tab);
+        });
+      });
+      setActiveTab('sos');
+
+      // Low-Stim Dark Mode
+      const themeToggleBtn = byId('theme-toggle-btn');
+      const themeIcon = byId('theme-icon');
+      const themeLabel = byId('theme-label');
+      let isDark = loadState('quietdbt_dark', false);
+
+      function applyTheme() {
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+          if (themeIcon) themeIcon.textContent = '☀️';
+          if (themeLabel) themeLabel.textContent = 'Light';
+        } else {
+          document.documentElement.classList.remove('dark');
+          if (themeIcon) themeIcon.textContent = '🌙';
+          if (themeLabel) themeLabel.textContent = 'Low-Stim';
+        }
+      }
+      applyTheme();
+
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', function () {
+          isDark = !isDark;
+          saveState('quietdbt_dark', isDark);
+          applyTheme();
+        });
+      }
+
+      // Hydrate Counter
+      const hydrateBtn = byId('hydrate-btn');
+      const hydrateCountEl = byId('hydrate-count');
+      let hydrateCount = loadState('quietdbt_hydrate', 0);
+      if (hydrateCountEl) hydrateCountEl.textContent = hydrateCount;
+
+      if (hydrateBtn) {
+        hydrateBtn.addEventListener('click', function () {
+          hydrateCount += 1;
+          if (hydrateCountEl) hydrateCountEl.textContent = hydrateCount;
+          saveState('quietdbt_hydrate', hydrateCount);
+          hydrateBtn.classList.remove('pulse-once');
+          void hydrateBtn.offsetWidth;
+          hydrateBtn.classList.add('pulse-once');
+          triggerCompanionReaction('hydrate');
+        });
+      }
+
+      /* ---------------------------------------------------------
+         COMPANION PROFILES
+         --------------------------------------------------------- */
+      const COMPANIONS = {
+        dave: {
+          id: 'dave',
+          name: 'Dave',
+          emoji: '🐕',
+          role: 'Steady Grounding Anchor',
+          badgeClass: 'bg-emeraldcalm-50 dark:bg-plumdark-700 border-emeraldcalm-200 dark:border-emeraldcalm-700/60',
+          pillActive: 'bg-emeraldcalm-600 text-white shadow-xs',
+          defaultVoice: { voiceURI: '', pitch: 0.9, rate: 0.98 },
+          lines: [
+            'Heavy paw on your knee. You do not have to solve the whole week—just take one slow breath with me.',
+            'Floor-nap check: if gravity feels extra loud today, lying flat for five minutes is a solid plan.',
+            'Shoulders down, jaw loose. I am right here beside you—one quiet minute at a time.',
+            'Hydration check from your loyal bodyguard: one sip of water counts as a win.'
+          ],
+          reactions: {
+            hydrate: 'Good sip. Water first, everything else can wait.',
+            breathDone: 'Three steady rounds done. Proud of you for pacing your breath.',
+            decoder: 'Good catch listening to your body. Start with that one small first-aid move.',
+            shred: 'Draft shredded. That stays in the airlock—solid pause.',
+            park: 'Parked safely for 72 hours. I will sit by the door and keep watch.',
+            copy: 'Clean script copied. Calm, clear, and zero extra drama.'
+          },
+          testLine: 'Hey, it is Dave. Heavy paw on your knee. Drop your shoulders and take one steady breath with me.'
+        },
+        plushie: {
+          id: 'plushie',
+          name: 'Mr Plushie',
+          emoji: '🧸',
+          role: 'Soft Tactile Shield',
+          badgeClass: 'bg-lavender-100 dark:bg-plumdark-700 border-lavender-200 dark:border-lavender-600/60',
+          pillActive: 'bg-lavender-600 text-white shadow-xs',
+          defaultVoice: { voiceURI: '', pitch: 1.15, rate: 0.9 },
+          lines: [
+            'No words needed right now. Wrap up in something soft and let your shoulders drop.',
+            'Zero demands here. You are allowed to exist in low-power mode for as long as you need.',
+            'Deep-pressure burrito protocol is always open. Soft blanket, dim light, quiet breath.',
+            'You do not have to earn rest. Softness is nervous-system maintenance.'
+          ],
+          reactions: {
+            hydrate: 'Gentle sip logged. A tiny bit of care goes a long way.',
+            breathDone: 'Soft exhale. Your nervous system just got a quiet reset.',
+            decoder: 'Thank you for checking in with your body. Be extra gentle with yourself right now.',
+            shred: 'All cleared out. Soft exhale—you do not have to hold onto that draft.',
+            park: 'Tucked away gently for three sleeps. No pressure to decide today.',
+            copy: 'Script copied gently. Ready whenever your battery feels up to it.'
+          },
+          testLine: 'Hi, it is Mr Plushie. No words needed. Wrap up in something soft and take a quiet, gentle breath.'
+        },
+        robin: {
+          id: 'robin',
+          name: 'Robin the Blue Menace',
+          emoji: '🐦',
+          role: 'Chaotic-Good Hype Gremlin',
+          badgeClass: 'bg-robin-100 dark:bg-plumdark-700 border-robin-200 dark:border-robin-600/60',
+          pillActive: 'bg-robin-600 text-white shadow-xs',
+          defaultVoice: { voiceURI: '', pitch: 1.25, rate: 1.08 },
+          lines: [
+            'Tiny bird status report: the day is being dramatic, not you. Hydrate and ignore the nonsense.',
+            'I am perched on your shoulder glaring at RSD gremlins. Drink water before I tap the glass.',
+            'Reminder from the Blue Menace: logistics, not lore. Boundaries look great on you.',
+            'If an impulse buy tries to sneak past, I am standing on the checkout button with both tiny bird feet.'
+          ],
+          reactions: {
+            hydrate: 'YES! Hydration achieved! The Blue Menace approves—keep that water bottle in range.',
+            breathDone: 'BOOM! Three physiological sighs complete! Nervous system officially upgraded.',
+            decoder: 'Aha! Body hardware decoded. Time to outsmart the glitch with that first-aid move.',
+            shred: 'SHREDDED! That chaos draft has been vaporized before it could touch the group chat!',
+            park: 'Locked in the 72-hour vault! I am standing on the checkout button with both tiny bird feet.',
+            copy: 'Boundary script loaded! Crisp, calm, and zero over-explaining.'
+          },
+          testLine: 'Chirp! Robin the Blue Menace reporting for duty. Hydrate immediately, and let me roast the chaos for you.'
+        }
+      };
+
+      /* ---------------------------------------------------------
+         COMPANION CO-PILOT BAR
+         --------------------------------------------------------- */
+      let activeCompanion = loadState('quietdbt_companion', 'dave');
+      const copilotLineIdx = { dave: 0, plushie: 0, robin: 0 };
+
+      const copilotPills = document.querySelectorAll('.copilot-pill');
+      const copilotBody = byId('copilot-body');
+      const copilotAvatar = byId('copilot-avatar');
+      const copilotName = byId('copilot-name');
+      const copilotRole = byId('copilot-role');
+      const copilotLine = byId('copilot-line');
+      const copilotSpeakBtn = byId('copilot-speak-btn');
+      const copilotNudgeBtn = byId('copilot-nudge-btn');
+
+      function renderCopilot(customLine) {
+        copilotPills.forEach(function (pill) {
+          const id = pill.dataset.companion;
+          const active = id === activeCompanion;
+          if (active) {
+            const activeStyle = COMPANIONS[id]
+              ? COMPANIONS[id].pillActive
+              : 'bg-plumdark-700 text-white dark:bg-lavender-600 shadow-xs';
+            pill.className = 'copilot-pill min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation ' + activeStyle;
+          } else {
+            pill.className = 'copilot-pill min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation bg-lavmist dark:bg-plumdark-900 text-[#5B526B] dark:text-[#A49CB5] border border-lavender-200/70 dark:border-plumdark-700 hover:border-lavender-400';
+          }
+        });
+
+        if (!copilotBody) return;
+        if (activeCompanion === 'quiet' || !COMPANIONS[activeCompanion]) {
+          copilotBody.classList.add('hidden');
+          return;
+        }
+
+        copilotBody.classList.remove('hidden');
+        const c = COMPANIONS[activeCompanion];
+        if (copilotAvatar) {
+          copilotAvatar.textContent = c.emoji;
+          copilotAvatar.className = 'w-10 h-10 rounded-2xl flex items-center justify-center text-xl shrink-0 border ' + c.badgeClass;
+        }
+        if (copilotName) copilotName.textContent = c.name;
+        if (copilotRole) copilotRole.textContent = c.role;
+        if (copilotLine) copilotLine.textContent = customLine || c.lines[copilotLineIdx[activeCompanion]];
+      }
+
+      function triggerCompanionReaction(eventKey) {
+        if (activeCompanion === 'quiet' || !COMPANIONS[activeCompanion]) return;
+        const msg = COMPANIONS[activeCompanion].reactions[eventKey];
+        if (msg) {
+          renderCopilot(msg);
+          if (voiceAutoSpeak) {
+            speakText(msg, activeCompanion);
+          }
+        }
+      }
+
+      copilotPills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          activeCompanion = pill.dataset.companion;
+          saveState('quietdbt_companion', activeCompanion);
+          renderCopilot();
+        });
+      });
+
+      if (copilotSpeakBtn) {
+        copilotSpeakBtn.addEventListener('click', function () {
+          if (activeCompanion !== 'quiet' && copilotLine) {
+            speakText(copilotLine.textContent, activeCompanion);
+          }
+        });
+      }
+
+      if (copilotNudgeBtn) {
+        copilotNudgeBtn.addEventListener('click', function () {
+          if (activeCompanion === 'quiet' || !COMPANIONS[activeCompanion]) return;
+          const lines = COMPANIONS[activeCompanion].lines;
+          copilotLineIdx[activeCompanion] = (copilotLineIdx[activeCompanion] + 1) % lines.length;
+          renderCopilot();
+        });
+      }
+
+      renderCopilot();
+
+      /* ---------------------------------------------------------
+         VOICE ENGINE (DEFENSIVE WEB SPEECH API: TTS + STT)
+         --------------------------------------------------------- */
+      const ttsSupported = (typeof window !== 'undefined') && ('speechSynthesis' in window);
+      const SpeechRecognitionAPI = (typeof window !== 'undefined')
+        ? (window.SpeechRecognition || window.webkitSpeechRecognition || null)
+        : null;
+
+      let voiceAutoSpeak = loadState('quietdbt_voice_auto', false);
+      let voiceSettings = loadState('quietdbt_voice_settings', {
+        dave: { voiceURI: '', pitch: 0.9, rate: 0.98 },
+        plushie: { voiceURI: '', pitch: 1.15, rate: 0.9 },
+        robin: { voiceURI: '', pitch: 1.25, rate: 1.08 }
+      });
+
+      ['dave', 'plushie', 'robin'].forEach(function (id) {
+        if (!voiceSettings[id]) {
+          voiceSettings[id] = Object.assign({}, COMPANIONS[id].defaultVoice);
+        }
+      });
+
+      let availableVoices = [];
+      let speechQueue = [];
+
+      const voiceToggleBtn = byId('voice-toggle-btn');
+      const voiceToggleIcon = byId('voice-toggle-icon');
+      const voiceToggleLabel = byId('voice-toggle-label');
+      const stopSpeakingBtn = byId('stop-speaking-btn');
+
+      function updateVoiceToggleUI() {
+        if (voiceToggleIcon) voiceToggleIcon.textContent = voiceAutoSpeak ? '🔊' : '🔇';
+        if (voiceToggleLabel) voiceToggleLabel.textContent = voiceAutoSpeak ? 'Voice On' : 'Voice Off';
+        if (voiceToggleBtn) {
+          if (voiceAutoSpeak) {
+            voiceToggleBtn.classList.add('bg-mint-100', 'text-emeraldcalm-700', 'dark:bg-plumdark-700', 'dark:text-mint-300');
+          } else {
+            voiceToggleBtn.classList.remove('bg-mint-100', 'text-emeraldcalm-700', 'dark:bg-plumdark-700', 'dark:text-mint-300');
+          }
+        }
+      }
+      updateVoiceToggleUI();
+
+      if (voiceToggleBtn) {
+        voiceToggleBtn.addEventListener('click', function () {
+          voiceAutoSpeak = !voiceAutoSpeak;
+          saveState('quietdbt_voice_auto', voiceAutoSpeak);
+          updateVoiceToggleUI();
+          showToast(voiceAutoSpeak ? 'Voice Auto-Speak On' : 'Voice Auto-Speak Off');
+        });
+      }
+
+      function setSpeakingState(active) {
+        if (!stopSpeakingBtn) return;
+        if (active) {
+          stopSpeakingBtn.classList.remove('hidden');
+          stopSpeakingBtn.classList.add('flex');
+        } else {
+          stopSpeakingBtn.classList.add('hidden');
+          stopSpeakingBtn.classList.remove('flex');
+        }
+      }
+
+      function stopSpeaking() {
+        speechQueue = [];
+        if (ttsSupported) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (e) {}
+        }
+        setSpeakingState(false);
+      }
+
+      if (stopSpeakingBtn) {
+        stopSpeakingBtn.addEventListener('click', stopSpeaking);
+      }
+
+      function getEffectiveCompanion(key) {
+        if (key && COMPANIONS[key]) return key;
+        if (activeCompanion !== 'quiet' && COMPANIONS[activeCompanion]) return activeCompanion;
+        return 'dave';
+      }
+
+      function speakUtterance(text, companionKey) {
+        if (!ttsSupported) {
+          showToast('Voice playback is not supported in this browser.');
+          return;
+        }
+        if (!text || !String(text).trim()) return;
+
+        const cid = getEffectiveCompanion(companionKey);
+        const cfg = voiceSettings[cid] || COMPANIONS[cid].defaultVoice;
+
+        try {
+          const utter = new SpeechSynthesisUtterance(String(text));
+          utter.pitch = Number(cfg.pitch) || 1.0;
+          utter.rate = Number(cfg.rate) || 1.0;
+
+          if (cfg.voiceURI && availableVoices.length > 0) {
+            const found = availableVoices.find(function (v) { return v.voiceURI === cfg.voiceURI; });
+            if (found) utter.voice = found;
+          }
+
+          utter.onstart = function () { setSpeakingState(true); };
+          utter.onend = function () {
+            if (speechQueue.length > 0) {
+              const next = speechQueue.shift();
+              speakUtterance(next.text, next.key);
+            } else {
+              setSpeakingState(false);
+            }
+          };
+          utter.onerror = function () { setSpeakingState(false); };
+
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          setSpeakingState(false);
+        }
+      }
+
+      function speakText(text, companionKey) {
+        stopSpeaking();
+        speakUtterance(text, companionKey);
+      }
+
+      function speakQueueItems(items) {
+        if (!ttsSupported || !items || items.length === 0) return;
+        stopSpeaking();
+        const first = items[0];
+        speechQueue = items.slice(1);
+        speakUtterance(first.text, first.key);
+      }
+
+      function loadVoicesSafe() {
+        if (!ttsSupported) return;
+        try {
+          availableVoices = window.speechSynthesis.getVoices() || [];
+          renderVoiceStudio();
+        } catch (e) {}
+      }
+
+      if (ttsSupported) {
+        loadVoicesSafe();
+        try {
+          if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+            window.speechSynthesis.onvoiceschanged = loadVoicesSafe;
+          }
+        } catch (e) {}
+      }
+
+      /* Speech-to-Text Dictation */
+      let activeRecognition = null;
+      let activeMicButton = null;
+
+      function startDictation(targetEl, btnEl, labelEl, append) {
+        if (!SpeechRecognitionAPI) {
+          showToast("Voice dictation isn't supported in this browser—typing works great!");
+          return;
+        }
+        if (!targetEl || !btnEl) return;
+
+        if (activeRecognition && activeMicButton === btnEl) {
+          try { activeRecognition.stop(); } catch (e) {}
+          return;
+        }
+
+        if (activeRecognition) {
+          try { activeRecognition.stop(); } catch (e) {}
+        }
+
+        try {
+          const rec = new SpeechRecognitionAPI();
+          rec.lang = 'en-US';
+          rec.interimResults = false;
+          rec.maxAlternatives = 1;
+
+          activeRecognition = rec;
+          activeMicButton = btnEl;
+
+          btnEl.classList.add('mic-listening', 'bg-lavender-600', 'text-white');
+          if (labelEl) labelEl.textContent = 'Listening...';
+          showToast('Listening... speak now');
+
+          rec.onresult = function (event) {
+            try {
+              const transcript = event.results[0][0].transcript.trim();
+              if (transcript) {
+                if (append && targetEl.value.trim()) {
+                  targetEl.value = targetEl.value.trim() + ' ' + transcript;
+                } else {
+                  targetEl.value = transcript;
+                }
+                targetEl.focus();
+              }
+            } catch (e) {}
+          };
+
+          rec.onerror = function (event) {
+            if (event && event.error === 'not-allowed') {
+              showToast('Mic permission blocked—typing works great!');
+            } else if (!event || event.error !== 'aborted') {
+              showToast('Could not hear that—try again or type.');
+            }
+          };
+
+          rec.onend = function () {
+            btnEl.classList.remove('mic-listening', 'bg-lavender-600', 'text-white');
+            if (labelEl) labelEl.textContent = 'Dictate';
+            if (activeRecognition === rec) {
+              activeRecognition = null;
+              activeMicButton = null;
+            }
+          };
+
+          rec.start();
+        } catch (e) {
+          showToast("Voice dictation isn't supported in this browser—typing works great!");
+        }
+      }
+
+      /* ---------------------------------------------------------
+         TAB 1: SOS & RESET
+         --------------------------------------------------------- */
+      const breathCircle = byId('breath-circle');
+      const breathInstruction = byId('breath-instruction');
+      const breathRoundEl = byId('breath-round');
+      const breathToggleBtn = byId('breath-toggle-btn');
+      const breathResetBtn = byId('breath-reset-btn');
+      const pacerVoiceCheckbox = byId('pacer-voice-checkbox');
+
+      let breathRunning = false;
+      let breathRound = 0;
+      let breathTimers = [];
+
+      function clearBreathTimers() {
+        breathTimers.forEach(function (id) { clearTimeout(id); });
+        breathTimers = [];
+      }
+
+      function speakPacer(text) {
+        const cuesOn = pacerVoiceCheckbox ? pacerVoiceCheckbox.checked : false;
+        if (cuesOn || voiceAutoSpeak) {
+          speakText(text, activeCompanion);
+        }
+      }
+
+      function resetBreath() {
+        clearBreathTimers();
+        stopSpeaking();
+        breathRunning = false;
+        breathRound = 0;
+        if (breathRoundEl) breathRoundEl.textContent = '0 / 3';
+        if (breathInstruction) breathInstruction.textContent = 'Ready';
+        if (breathCircle) breathCircle.style.transform = 'scale(1)';
+        if (breathToggleBtn) breathToggleBtn.textContent = 'Start Pacer';
+      }
+
+      function runBreathCycle() {
+        if (!breathRunning) return;
+        if (breathRound >= 3) {
+          breathRunning = false;
+          if (breathInstruction) breathInstruction.textContent = '3 rounds done';
+          if (breathCircle) breathCircle.style.transform = 'scale(1)';
+          if (breathToggleBtn) breathToggleBtn.textContent = 'Start Again';
+          speakPacer('Three rounds done.');
+          triggerCompanionReaction('breathDone');
+          return;
+        }
+
+        breathRound += 1;
+        if (breathRoundEl) breathRoundEl.textContent = breathRound + ' / 3';
+
+        if (breathInstruction) breathInstruction.textContent = 'Inhale...';
+        if (breathCircle) {
+          breathCircle.style.transitionDuration = '2.8s';
+          breathCircle.style.transform = 'scale(1.28)';
+        }
+        speakPacer('Inhale.');
+
+        breathTimers.push(setTimeout(function () {
+          if (!breathRunning) return;
+          if (breathInstruction) breathInstruction.textContent = 'Top-off sniff...';
+          if (breathCircle) {
+            breathCircle.style.transitionDuration = '1.2s';
+            breathCircle.style.transform = 'scale(1.42)';
+          }
+          speakPacer('Top-off sniff.');
+        }, 3000));
+
+        breathTimers.push(setTimeout(function () {
+          if (!breathRunning) return;
+          if (breathInstruction) breathInstruction.textContent = 'Long, slow exhale...';
+          if (breathCircle) {
+            breathCircle.style.transitionDuration = '5.8s';
+            breathCircle.style.transform = 'scale(0.92)';
+          }
+          speakPacer('Long, slow exhale.');
+        }, 4500));
+
+        breathTimers.push(setTimeout(function () {
+          if (!breathRunning) return;
+          runBreathCycle();
+        }, 10800));
+      }
+
+      if (breathToggleBtn) {
+        breathToggleBtn.addEventListener('click', function () {
+          if (breathRunning) {
+            clearBreathTimers();
+            stopSpeaking();
+            breathRunning = false;
+            if (breathInstruction) breathInstruction.textContent = 'Paused';
+            breathToggleBtn.textContent = 'Resume';
+          } else {
+            if (breathRound >= 3) breathRound = 0;
+            breathRunning = true;
+            breathToggleBtn.textContent = 'Pause';
+            runBreathCycle();
+          }
+        });
+      }
+
+      if (breathResetBtn) {
+        breathResetBtn.addEventListener('click', resetBreath);
+      }
+
+      // Quick TIPP & Hardware Check Pills
+      const tippItems = [
+        'Cold water on neck/wrists (30s)',
+        'Drop jaw & shoulders',
+        'Sip cold water',
+        'Zero-prep salty snack',
+        'Kill harsh light/noise'
+      ];
+      let tippChecked = loadState('quietdbt_tipp', {});
+      const tippContainer = byId('tipp-pills');
+
+      function renderTipp() {
+        if (!tippContainer) return;
+        tippContainer.innerHTML = '';
+        tippItems.forEach(function (label, idx) {
+          const checked = Boolean(tippChecked[idx]);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = checked
+            ? 'min-h-[40px] px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-emeraldcalm-600 text-white border border-emeraldcalm-600 transition cursor-pointer flex items-center gap-1.5 shadow-xs touch-manipulation'
+            : 'min-h-[40px] px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-lavmist dark:bg-plumdark-900 text-[#494158] dark:text-[#CFC9DE] border border-lavender-200 dark:border-plumdark-600 hover:border-emeraldcalm-500 transition cursor-pointer flex items-center gap-1.5 touch-manipulation';
+          btn.innerHTML = '<span>' + (checked ? '✓' : '○') + '</span><span>' + escapeHtml(label) + '</span>';
+          btn.addEventListener('click', function () {
+            tippChecked[idx] = !checked;
+            saveState('quietdbt_tipp', tippChecked);
+            renderTipp();
+          });
+          tippContainer.appendChild(btn);
+        });
+      }
+      renderTipp();
+
+      const tippClearBtn = byId('tipp-clear-btn');
+      if (tippClearBtn) {
+        tippClearBtn.addEventListener('click', function () {
+          tippChecked = {};
+          saveState('quietdbt_tipp', tippChecked);
+          renderTipp();
+        });
+      }
+
+      // Sensory Reset Menu
+      const sensoryData = {
+        0: [
+          { title: 'Instant Dark Mode', desc: 'Kill overhead lights, flip phone face-down, pull a blanket or mask over your eyes.' },
+          { title: 'The Human Burrito', desc: 'Wrap snugly in a heavy blanket or hug a full-size pillow tight for deep pressure.' },
+          { title: '3-Second Unclench', desc: 'Drop shoulders from ears, unstick tongue from roof of mouth, let jaw go slack.' },
+          { title: 'Three Physiological Sighs', desc: 'Use the pacer above without needing to stand up or form a single coherent thought.' }
+        ],
+        1: [
+          { title: 'Cold Bottle Hack', desc: 'Press a chilled water bottle or damp cloth to your neck, wrists, or cheekbones for 30s.' },
+          { title: 'Zero-Prep Salt & Water', desc: 'Five slow gulps of cold water plus crackers, nuts, or dry toast to steady adrenaline.' },
+          { title: 'Audio Wallpaper', desc: 'Put on brown noise, rain sounds, or a familiar comfort show at low volume.' }
+        ],
+        2: [
+          { title: 'The Forearm Rinse', desc: 'Run cool or warm water over just your hands and forearms for 60 seconds.' },
+          { title: 'Legs Up, Gravity Off', desc: 'Lie flat and prop your calves on pillows or a chair for 3 minutes to lower heart rate.' },
+          { title: 'Horizon Stare', desc: 'Look out a window at the farthest object with a soft gaze for 1 minute.' }
+        ]
+      };
+
+      const tierBtns = document.querySelectorAll('.tier-btn');
+      const sensoryCardsEl = byId('sensory-cards');
+
+      function renderSensoryTier(tier) {
+        tierBtns.forEach(function (btn) {
+          const active = btn.dataset.tier === String(tier);
+          btn.className = active
+            ? 'tier-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation bg-lavender-600 text-white shadow-xs'
+            : 'tier-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer touch-manipulation bg-lavmist dark:bg-plumdark-900 text-[#494158] dark:text-[#CFC9DE] border border-lavender-200 dark:border-plumdark-600 hover:border-lavender-500';
+        });
+
+        if (!sensoryCardsEl || !sensoryData[tier]) return;
+        sensoryCardsEl.innerHTML = '';
+        sensoryData[tier].forEach(function (item) {
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-xl bg-lavmist dark:bg-plumdark-900 border border-lavender-200/80 dark:border-plumdark-700 flex flex-col justify-between gap-2';
+          card.innerHTML =
+            '<div class="flex items-start justify-between gap-2">' +
+              '<h3 class="font-medium text-sm text-lavender-800 dark:text-[#EDE8F7]">' + escapeHtml(item.title) + '</h3>' +
+              '<button type="button" class="card-speak-btn min-h-[34px] px-2 py-1 rounded-lg text-xs bg-mint-100 hover:bg-mint-200 text-emeraldcalm-700 dark:bg-plumdark-700 dark:text-mint-300 transition cursor-pointer touch-manipulation shrink-0" title="Read aloud">🔊</button>' +
+            '</div>' +
+            '<p class="text-xs sm:text-sm text-[#5B526B] dark:text-[#A49CB5] leading-relaxed">' + escapeHtml(item.desc) + '</p>';
+          const speakBtn = card.querySelector('.card-speak-btn');
+          if (speakBtn) {
+            speakBtn.addEventListener('click', function () {
+              speakText(item.title + '. ' + item.desc, activeCompanion);
+            });
+          }
+          sensoryCardsEl.appendChild(card);
+        });
+      }
+
+      tierBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          renderSensoryTier(btn.dataset.tier);
+        });
+      });
+      renderSensoryTier(0);
+
+      /* ---------------------------------------------------------
+         TAB 2: BODY DECODER
+         --------------------------------------------------------- */
+      const sensations = [
+        {
+          label: 'Clenched jaw / tight brow',
+          state: 'Simmering anger, frustration, or cognitive strain.',
+          wildcard: 'Pushing through focus fatigue or heavy social masking without noticing.',
+          move: 'Drop your jaw, unstick your tongue from the roof of your mouth, dim the lights.'
+        },
+        {
+          label: 'Brain fog / TV static',
+          state: 'Executive-function freeze or shame shutdown.',
+          wildcard: 'Working memory hit 100% RAM or a task quietly triggered dread.',
+          move: 'Close extra tabs and stare at a blank wall or distant window for 60 seconds.'
+        },
+        {
+          label: 'Tight throat / no words',
+          state: 'Grief, feeling misunderstood, or social depletion.',
+          wildcard: 'Autistic verbal shutdown kicking in after running on social autopilot too long.',
+          move: 'Stop forcing speech immediately; switch to text or quiet solo time.'
+        },
+        {
+          label: 'Hot chest / racing pulse',
+          state: 'Threat alarm, panic, or sudden RSD sting.',
+          wildcard: 'A minor social cue or sudden plan change tripped full fight-or-flight.',
+          move: 'Press cold water to your neck or wrists plus three double-inhale sighs.'
+        },
+        {
+          label: 'Heavy / hollow chest',
+          state: 'Loneliness, disappointment, or emotional hangover.',
+          wildcard: 'Big unlabelled sadness sitting in the body without clear words attached.',
+          move: 'Grab deep pressure (heavy blanket or hugged pillow) and pause major decisions.'
+        },
+        {
+          label: 'Stomach drop / nausea',
+          state: 'Rejection dread, guilt, or sudden threat panic.',
+          wildcard: 'RSD lightning strike or realizing a forgotten task just surfaced.',
+          move: 'Lock chats for 20 minutes and run the logistics, not lore audit.'
+        },
+        {
+          label: 'Twisted / knotted gut',
+          state: 'Crossed boundary, resentment, or an unsafe dynamic.',
+          wildcard: 'Politeness scripts saying yes while your nervous system screams no.',
+          move: 'Pause before agreeing to anything; ask yourself what line just got bumped.'
+        },
+        {
+          label: 'Prickly skin / sensory buzz',
+          state: 'Sensory overload or trapped irritation.',
+          wildcard: 'Background noise, harsh lighting, or heat maxed out the sensory meter.',
+          move: 'Kill the loudest input fast—noise-canceling gear, softer clothes, dark room.'
+        },
+        {
+          label: 'Restless legs / fidgeting',
+          state: 'Understimulation, trapped anxiety, or boredom distress.',
+          wildcard: 'ADHD dopamine drop or leftover adrenaline with zero exit ramp.',
+          move: 'Two minutes of movement, something crunchy, or a clean task switch.'
+        },
+        {
+          label: 'Lead-heavy limbs / wall',
+          state: 'Burnout, masking collapse, or high allostatic load.',
+          wildcard: 'Silent stress stacked up all day until the circuit breaker finally tripped.',
+          move: 'Go straight to Horizontal Mode and drop every non-essential chore.'
+        }
+      ];
+
+      const sensationGrid = byId('sensation-grid');
+      const decoderResult = byId('decoder-result');
+      const decTitle = byId('dec-title');
+      const decState = byId('dec-state');
+      const decWildcard = byId('dec-wildcard');
+      const decMove = byId('dec-move');
+      const decReadBtn = byId('dec-read-btn');
+      let selectedSensationIdx = null;
+
+      function renderSensations() {
+        if (!sensationGrid) return;
+        sensationGrid.innerHTML = '';
+        sensations.forEach(function (item, idx) {
+          const active = selectedSensationIdx === idx;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = active
+            ? 'min-h-[44px] text-left px-4 py-3 rounded-xl text-sm font-medium bg-lavender-600 text-white border border-lavender-600 transition cursor-pointer shadow-sm touch-manipulation'
+            : 'min-h-[44px] text-left px-4 py-3 rounded-xl text-sm font-medium bg-lavmist dark:bg-plumdark-900 text-[#262130] dark:text-[#E2DFEC] border border-lavender-200 dark:border-plumdark-700 hover:border-lavender-500 transition cursor-pointer touch-manipulation';
+          btn.textContent = item.label;
+          btn.addEventListener('click', function () {
+            selectedSensationIdx = idx;
+            renderSensations();
+            if (decTitle) decTitle.textContent = item.label;
+            if (decState) decState.textContent = item.state;
+            if (decWildcard) decWildcard.textContent = item.wildcard;
+            if (decMove) decMove.textContent = item.move;
+            if (decoderResult) decoderResult.classList.remove('hidden');
+            triggerCompanionReaction('decoder');
+          });
+          sensationGrid.appendChild(btn);
+        });
+      }
+      renderSensations();
+
+      if (decReadBtn) {
+        decReadBtn.addEventListener('click', function () {
+          if (selectedSensationIdx === null) return;
+          const item = sensations[selectedSensationIdx];
+          speakText(item.label + '. Likely state: ' + item.state + ' First aid move: ' + item.move, activeCompanion);
+        });
+      }
+
+      // EF Glitch vs Emotional Threat Mini-Audit
+      const auditToggleBtn = byId('audit-toggle-btn');
+      const auditBody = byId('audit-body');
+      const auditChevron = byId('audit-chevron');
+      const auditOpts = document.querySelectorAll('.audit-opt');
+      const auditResult = byId('audit-result');
+      const auditResultTitle = byId('audit-result-title');
+      const auditResultDesc = byId('audit-result-desc');
+      const auditAnswers = { q1: null, q2: null, q3: null };
+
+      if (auditToggleBtn && auditBody) {
+        auditToggleBtn.addEventListener('click', function () {
+          const isHidden = auditBody.classList.toggle('hidden');
+          if (auditChevron) auditChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        });
+      }
+
+      function updateAuditUI() {
+        auditOpts.forEach(function (btn) {
+          const active = auditAnswers[btn.dataset.q] === btn.dataset.val;
+          btn.className = active
+            ? 'audit-opt min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm border transition cursor-pointer touch-manipulation bg-lavender-600 text-white border-lavender-600 font-medium'
+            : 'audit-opt min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm border transition cursor-pointer touch-manipulation bg-lavmist dark:bg-plumdark-900 text-[#494158] dark:text-[#CFC9DE] border-lavender-200 dark:border-plumdark-600 hover:border-lavender-500';
+        });
+
+        const vals = Object.values(auditAnswers);
+        if (vals.every(function (v) { return v !== null; }) && auditResult) {
+          const efCount = vals.filter(function (v) { return v === 'ef'; }).length;
+          auditResult.classList.remove('hidden');
+          if (efCount >= 2) {
+            if (auditResultTitle) auditResultTitle.textContent = 'Leans Executive-Function / Sensory Glitch';
+            if (auditResultDesc) auditResultDesc.textContent = 'Lower task friction first: quiet the room, step away for 5 minutes, or shrink the task to one tiny step.';
+          } else if (efCount === 0) {
+            if (auditResultTitle) auditResultTitle.textContent = 'Leans Emotional Threat / RSD Spike';
+            if (auditResultDesc) auditResultDesc.textContent = 'Cool the nervous system before replying: use the Vent Airlock, cold water, and a 20-minute pause.';
+          } else {
+            if (auditResultTitle) auditResultTitle.textContent = 'Mixed / Two-Stage Handoff';
+            if (auditResultDesc) auditResultDesc.textContent = 'A logistics glitch may have tripped an emotional alarm. Cool your body first, then handle the logistics calmly.';
+          }
+        }
+      }
+
+      auditOpts.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          auditAnswers[btn.dataset.q] = btn.dataset.val;
+          updateAuditUI();
+        });
+      });
+      updateAuditUI();
+
+      /* ---------------------------------------------------------
+         TAB 3: VENT AIRLOCK
+         --------------------------------------------------------- */
+      const ventTextarea = byId('vent-textarea');
+      const shredBtn = byId('shred-btn');
+      const ventMicBtn = byId('vent-mic-btn');
+      const ventMicLabel = byId('vent-mic-label');
+
+      if (ventMicBtn && ventTextarea) {
+        ventMicBtn.addEventListener('click', function () {
+          startDictation(ventTextarea, ventMicBtn, ventMicLabel, true);
+        });
+      }
+
+      if (shredBtn && ventTextarea) {
+        shredBtn.addEventListener('click', function () {
+          ventTextarea.value = '';
+          showToast('Draft shredded & cleared');
+          triggerCompanionReaction('shred');
+        });
+      }
+
+      // Cooldown Timer
+      const timerDisplay = byId('timer-display');
+      const timerToggleBtn = byId('timer-toggle-btn');
+      const timerResetBtn = byId('timer-reset-btn');
+      const timerPresets = document.querySelectorAll('.timer-preset');
+
+      let timerDefaultSecs = 20 * 60;
+      let timerRemainingSecs = timerDefaultSecs;
+      let timerInterval = null;
+
+      function formatTime(secs) {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function renderTimer() {
+        if (timerDisplay) timerDisplay.textContent = formatTime(timerRemainingSecs);
+      }
+
+      function stopTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        if (timerToggleBtn) timerToggleBtn.textContent = 'Start';
+      }
+
+      timerPresets.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopTimer();
+          timerDefaultSecs = Number(btn.dataset.mins) * 60;
+          timerRemainingSecs = timerDefaultSecs;
+          renderTimer();
+        });
+      });
+
+      if (timerToggleBtn) {
+        timerToggleBtn.addEventListener('click', function () {
+          if (timerInterval) {
+            stopTimer();
+            timerToggleBtn.textContent = 'Resume';
+          } else {
+            if (timerRemainingSecs <= 0) timerRemainingSecs = timerDefaultSecs;
+            timerToggleBtn.textContent = 'Pause';
+            timerInterval = setInterval(function () {
+              timerRemainingSecs -= 1;
+              renderTimer();
+              if (timerRemainingSecs <= 0) {
+                stopTimer();
+                showToast('Cooldown complete—check your body before replying.');
+                if (voiceAutoSpeak) {
+                  speakText('Cooldown complete. Check your body and take a sip of water before replying.', activeCompanion);
+                }
+              }
+            }, 1000);
+          }
+        });
+      }
+
+      if (timerResetBtn) {
+        timerResetBtn.addEventListener('click', function () {
+          stopTimer();
+          timerRemainingSecs = timerDefaultSecs;
+          renderTimer();
+        });
+      }
+
+      // Boring Excuse Helper
+      const boringExcuses = [
+        'They sent a short reply while carrying groceries and half-asleep.',
+        'Their phone battery died right after they opened the message.',
+        'They got pulled into a surprise work call and forgot to hit send.',
+        'They were distracted by a noisy room and typed the shortest possible answer.',
+        'They are having a low-energy week that has nothing to do with me.',
+        'They mentally replied in the shower and forgot they never actually typed it.'
+      ];
+      let excuseIdx = 0;
+      const boringExcuseInput = byId('boring-excuse-input');
+      const randomExcuseBtn = byId('random-excuse-btn');
+      const readExcuseBtn = byId('read-excuse-btn');
+
+      if (randomExcuseBtn && boringExcuseInput) {
+        randomExcuseBtn.addEventListener('click', function () {
+          boringExcuseInput.value = boringExcuses[excuseIdx];
+          excuseIdx = (excuseIdx + 1) % boringExcuses.length;
+        });
+      }
+
+      if (readExcuseBtn && boringExcuseInput) {
+        readExcuseBtn.addEventListener('click', function () {
+          const val = boringExcuseInput.value.trim() || boringExcuses[0];
+          speakText(val, 'robin');
+        });
+      }
+
+      /* ---------------------------------------------------------
+         TAB 4: SCRIPT BANK
+         --------------------------------------------------------- */
+      const defaultScripts = [
+        { id: 'd1', category: 'Late Replies', text: 'Brain totally dropped the ball on replying—still here and catching up now!', custom: false },
+        { id: 'd2', category: 'Late Replies', text: 'Mentally replied to this three days ago and forgot to hit send. My bad, here now.', custom: false },
+        { id: 'd3', category: 'Late Replies', text: 'Low-battery week on my end, just giving this proper attention now.', custom: false },
+        { id: 'd4', category: 'Late Replies', text: 'Apologies for the delay on my end—picking this up now and will follow up shortly.', custom: false },
+        { id: 'd5', category: 'Rejection Spike Pauses', text: 'Saw this—taking a little space to process properly so I do not reply rushed. Will get back to you soon.', custom: false },
+        { id: 'd6', category: 'Rejection Spike Pauses', text: 'I want to give this a proper response when my head is clearer. Touching base later.', custom: false },
+        { id: 'd7', category: 'Rejection Spike Pauses', text: 'Quick vibe check—did I miss something on my end, or are things all good between us?', custom: false },
+        { id: 'd8', category: 'Commitment Brakes', text: 'Sounds fun! Let me check my calendar and energy levels first and get back to you tomorrow.', custom: false },
+        { id: 'd9', category: 'Commitment Brakes', text: 'Love the idea—giving myself 24 hours before locking anything in so I do not overbook myself.', custom: false },
+        { id: 'd10', category: 'Commitment Brakes', text: 'Appreciate you thinking of me! I am at capacity this week, so I have to sit this one out.', custom: false },
+        { id: 'd11', category: 'Clean Repair', text: 'Sorry I came in hot earlier—I was overwhelmed and needed a pause.', custom: false }
+      ];
+
+      let customScripts = loadState('quietdbt_custom_scripts', []);
+      const scriptCategoriesEl = byId('script-categories');
+      const categoryOrder = ['Late Replies', 'Rejection Spike Pauses', 'Commitment Brakes', 'Clean Repair'];
+
+      function renderScripts() {
+        if (!scriptCategoriesEl) return;
+        const allScripts = defaultScripts.concat(customScripts);
+        scriptCategoriesEl.innerHTML = '';
+
+        categoryOrder.forEach(function (cat) {
+          const items = allScripts.filter(function (s) { return s.category === cat; });
+          if (items.length === 0) return;
+
+          const section = document.createElement('div');
+          section.className = 'bg-lavcard dark:bg-plumdark-800 rounded-2xl p-6 border border-lavender-200/80 dark:border-plumdark-700 shadow-sm space-y-3';
+          section.innerHTML = '<h2 class="font-serif text-lg font-semibold text-lavender-800 dark:text-[#EDE8F7]">' + escapeHtml(cat) + '</h2>';
+
+          const list = document.createElement('div');
+          list.className = 'space-y-2.5';
+
+          items.forEach(function (item) {
+            const row = document.createElement('div');
+            row.className = 'p-3.5 rounded-xl bg-lavmist dark:bg-plumdark-900 border border-lavender-200/80 dark:border-plumdark-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+            const p = document.createElement('p');
+            p.className = 'text-sm text-[#262130] dark:text-[#E5E2F0] leading-relaxed select-text';
+            p.textContent = item.text;
+
+            const actions = document.createElement('div');
+            actions.className = 'flex items-center gap-2 shrink-0 self-end sm:self-center';
+
+            const speakBtn = document.createElement('button');
+            speakBtn.type = 'button';
+            speakBtn.title = 'Speak script aloud';
+            speakBtn.className = 'min-h-[40px] px-3 py-2 rounded-lg text-xs font-medium bg-lavender-100 hover:bg-lavender-200 text-lavender-800 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-lavender-200 border border-lavender-200/70 dark:border-plumdark-600 transition cursor-pointer touch-manipulation';
+            speakBtn.textContent = '🔊';
+            speakBtn.addEventListener('click', function () {
+              speakText(item.text, activeCompanion);
+            });
+            actions.appendChild(speakBtn);
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-medium bg-mint-100 hover:bg-mint-200 text-emeraldcalm-700 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-mint-300 border border-mint-200/70 dark:border-plumdark-600 transition cursor-pointer touch-manipulation';
+            copyBtn.textContent = 'Copy';
+            copyBtn.addEventListener('click', async function () {
+              const success = await copyText(item.text);
+              if (success) {
+                copyBtn.textContent = 'Copied!';
+                showToast('Script copied');
+                triggerCompanionReaction('copy');
+              } else {
+                try {
+                  const range = document.createRange();
+                  range.selectNodeContents(p);
+                  const sel = window.getSelection();
+                  sel.removeAllRanges();
+                  sel.addRange(range);
+                  showToast('Text selected — tap Copy');
+                } catch (e) {}
+              }
+              setTimeout(function () {
+                copyBtn.textContent = 'Copy';
+              }, 1400);
+            });
+            actions.appendChild(copyBtn);
+
+            if (item.custom) {
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'min-h-[40px] px-3 py-2 rounded-lg text-xs font-medium bg-[#F7E8EF] hover:bg-[#EED6E2] text-[#8E3B61] dark:bg-[#3A2230] dark:text-[#ECA8C6] transition cursor-pointer touch-manipulation';
+              delBtn.textContent = 'Delete';
+              delBtn.addEventListener('click', function () {
+                customScripts = customScripts.filter(function (c) { return c.id !== item.id; });
+                saveState('quietdbt_custom_scripts', customScripts);
+                renderScripts();
+              });
+              actions.appendChild(delBtn);
+            }
+
+            row.appendChild(p);
+            row.appendChild(actions);
+            list.appendChild(row);
+          });
+
+          section.appendChild(list);
+          scriptCategoriesEl.appendChild(section);
+        });
+      }
+      renderScripts();
+
+      const newScriptText = byId('new-script-text');
+      const scriptMicBtn = byId('script-mic-btn');
+      const addScriptForm = byId('add-script-form');
+
+      if (scriptMicBtn && newScriptText) {
+        scriptMicBtn.addEventListener('click', function () {
+          startDictation(newScriptText, scriptMicBtn, null, true);
+        });
+      }
+
+      if (addScriptForm) {
+        addScriptForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const catEl = byId('new-script-category');
+          const cat = catEl ? catEl.value : 'Late Replies';
+          const text = newScriptText ? newScriptText.value.trim() : '';
+          if (!text) return;
+
+          customScripts.push({
+            id: 'c_' + Date.now(),
+            category: cat,
+            text: text,
+            custom: true
+          });
+          saveState('quietdbt_custom_scripts', customScripts);
+          if (newScriptText) newScriptText.value = '';
+          renderScripts();
+          showToast('Custom script saved');
+        });
+      }
+
+      /* ---------------------------------------------------------
+         TAB 5: 72H PARKING LOT, RECOVERY & VALIDATION
+         --------------------------------------------------------- */
+      let parkingItems = loadState('quietdbt_parking', []);
+      const parkingListEl = byId('parking-list');
+      const parkingForm = byId('parking-form');
+      const parkingInput = byId('parking-input');
+      const parkingMicBtn = byId('parking-mic-btn');
+
+      if (parkingMicBtn && parkingInput) {
+        parkingMicBtn.addEventListener('click', function () {
+          startDictation(parkingInput, parkingMicBtn, null, false);
+        });
+      }
+
+      function renderParking() {
+        if (!parkingListEl) return;
+        parkingListEl.innerHTML = '';
+        if (parkingItems.length === 0) {
+          parkingListEl.innerHTML = '<p class="text-sm text-[#6B637A] dark:text-[#A49CB5] italic">Nothing parked right now. Calm waters.</p>';
+          return;
+        }
+
+        const now = Date.now();
+        const seventyTwoHrs = 72 * 60 * 60 * 1000;
+
+        parkingItems.forEach(function (item) {
+          const elapsed = now - item.createdAt;
+          const remainingMs = Math.max(0, seventyTwoHrs - elapsed);
+          const remainingHrs = Math.ceil(remainingMs / (1000 * 60 * 60));
+          const isReady = remainingMs === 0;
+
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-xl bg-lavmist dark:bg-plumdark-900 border border-lavender-200/80 dark:border-plumdark-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+          const info = document.createElement('div');
+          info.className = 'space-y-1';
+
+          const badge = isReady
+            ? '<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-mint-100 text-emeraldcalm-700 dark:bg-plumdark-700 dark:text-mint-300">Ready to Revisit</span>'
+            : '<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-lavender-100 text-lavender-700 dark:bg-plumdark-800 dark:text-lavender-300">' + remainingHrs + 'h remaining</span>';
+
+          info.innerHTML =
+            '<p class="text-sm font-medium text-lavender-800 dark:text-[#EDE8F7]">' + escapeHtml(item.text) + '</p>' +
+            '<div>' + badge + (item.kept ? ' <span class="ml-1 text-xs text-emeraldcalm-600 dark:text-mint-300 font-medium">• Marked: Still Want It</span>' : '') + '</div>';
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-2 shrink-0';
+
+          const keepBtn = document.createElement('button');
+          keepBtn.type = 'button';
+          keepBtn.className = 'min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium bg-mint-100 hover:bg-mint-200 text-emeraldcalm-700 dark:bg-plumdark-700 dark:hover:bg-plumdark-600 dark:text-mint-300 transition cursor-pointer touch-manipulation';
+          keepBtn.textContent = item.kept ? 'Kept ✓' : 'Still Want It';
+          keepBtn.addEventListener('click', function () {
+            item.kept = !item.kept;
+            saveState('quietdbt_parking', parkingItems);
+            renderParking();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium bg-lavender-100 hover:bg-lavender-200 text-lavender-700 dark:bg-plumdark-800 dark:hover:bg-plumdark-700 dark:text-lavender-300 transition cursor-pointer touch-manipulation';
+          delBtn.textContent = 'Passed Vibe Check';
+          delBtn.addEventListener('click', function () {
+            parkingItems = parkingItems.filter(function (p) { return p.id !== item.id; });
+            saveState('quietdbt_parking', parkingItems);
+            renderParking();
+            showToast('Cleared from parking lot');
+          });
+
+          actions.appendChild(keepBtn);
+          actions.appendChild(delBtn);
+          card.appendChild(info);
+          card.appendChild(actions);
+          parkingListEl.appendChild(card);
+        });
+      }
+
+      if (parkingForm && parkingInput) {
+        parkingForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const text = parkingInput.value.trim();
+          if (!text) return;
+          parkingItems.unshift({
+            id: 'p_' + Date.now(),
+            text: text,
+            createdAt: Date.now(),
+            kept: false
+          });
+          saveState('quietdbt_parking', parkingItems);
+          parkingInput.value = '';
+          renderParking();
+          showToast('Parked for 72 hours');
+          triggerCompanionReaction('park');
+        });
+      }
+      renderParking();
+
+      // Post-Loop Recovery Checklist
+      const recoverySteps = [
+        '1. Call Ceasefire on Post-Mortem (lock phone, cool body first)',
+        '2. Mute the Shame Prosecutor (system glitch, not character flaw)',
+        '3. Flip on Low-Power Battery Mode (drop non-essential chores)',
+        '4. Run Tiny Drama-Free Cleanup (short 1-2 line repair if needed)',
+        '5. Log One Mechanical Note & Close Tab (switch to ordinary rest)'
+      ];
+      let recoveryChecked = loadState('quietdbt_recovery', {});
+      const recoveryListEl = byId('recovery-list');
+
+      function renderRecovery() {
+        if (!recoveryListEl) return;
+        recoveryListEl.innerHTML = '';
+        recoverySteps.forEach(function (step, idx) {
+          const checked = Boolean(recoveryChecked[idx]);
+          const label = document.createElement('label');
+          label.className = 'min-h-[44px] flex items-start gap-3 p-3 rounded-xl bg-lavmist dark:bg-plumdark-900 border border-lavender-200/80 dark:border-plumdark-700 cursor-pointer select-none touch-manipulation';
+          label.innerHTML =
+            '<input type="checkbox" ' + (checked ? 'checked' : '') + ' class="mt-0.5 h-4 w-4 rounded accent-emeraldcalm-600 cursor-pointer" />' +
+            '<span class="text-sm ' + (checked ? 'line-through text-[#8C849C] dark:text-[#78708A]' : 'text-[#262130] dark:text-[#E5E2F0]') + '">' + escapeHtml(step) + '</span>';
+          const input = label.querySelector('input');
+          if (input) {
+            input.addEventListener('change', function (e) {
+              recoveryChecked[idx] = e.target.checked;
+              saveState('quietdbt_recovery', recoveryChecked);
+              renderRecovery();
+            });
+          }
+          recoveryListEl.appendChild(label);
+        });
+      }
+      renderRecovery();
+
+      const recoveryResetBtn = byId('recovery-reset-btn');
+      if (recoveryResetBtn) {
+        recoveryResetBtn.addEventListener('click', function () {
+          recoveryChecked = {};
+          saveState('quietdbt_recovery', recoveryChecked);
+          renderRecovery();
+        });
+      }
+
+      // Self-Validation Card
+      const validations = [
+        'My alarm system spiked while my impulse brake was offline—that is a system glitch, not a character flaw.',
+        'Rest is nervous-system maintenance, not lost progress.',
+        'A late reply is logistics, not lore.',
+        'I do not need a textbook emotion label to give my body what it needs right now.',
+        'Pausing for 20 minutes is a win, even if the feeling is still loud.',
+        'A fading hyperfixation is a completed season, not an identity crisis.'
+      ];
+      let valIdx = 0;
+      const valQuoteEl = byId('validation-quote');
+      const nextValBtn = byId('next-validation-btn');
+      const readValBtn = byId('read-validation-btn');
+
+      if (valQuoteEl) valQuoteEl.textContent = validations[valIdx];
+
+      if (nextValBtn && valQuoteEl) {
+        nextValBtn.addEventListener('click', function () {
+          valIdx = (valIdx + 1) % validations.length;
+          valQuoteEl.textContent = validations[valIdx];
+        });
+      }
+
+      if (readValBtn && valQuoteEl) {
+        readValBtn.addEventListener('click', function () {
+          speakText(valQuoteEl.textContent, activeCompanion);
+        });
+      }
+
+      /* ---------------------------------------------------------
+         TAB 6: CREW HUDDLE & VOICE STUDIO
+         --------------------------------------------------------- */
+      let huddleTarget = 'all';
+      const huddleTargetBtns = document.querySelectorAll('.huddle-target-btn');
+      const huddleChipsEl = byId('huddle-chips');
+      const huddleFeedEl = byId('huddle-feed');
+      const huddleForm = byId('huddle-form');
+      const huddleInput = byId('huddle-input');
+      const huddleMicBtn = byId('huddle-mic-btn');
+
+      const quickPromptChips = [
+        'Brain static 🧠',
+        'RSD sting 💥',
+        'Need water hype 💧',
+        'Overwhelmed 🌊',
+        'Celebrate a tiny win ✨'
+      ];
+
+      function renderHuddleTargets() {
+        huddleTargetBtns.forEach(function (btn) {
+          const active = btn.dataset.target === huddleTarget;
+          btn.className = active
+            ? 'huddle-target-btn min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation bg-lavender-600 text-white shadow-xs'
+            : 'huddle-target-btn min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer touch-manipulation bg-lavmist dark:bg-plumdark-900 text-[#5B526B] dark:text-[#A49CB5] border border-lavender-200 dark:border-plumdark-700 hover:border-lavender-400';
+        });
+      }
+
+      huddleTargetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          huddleTarget = btn.dataset.target;
+          renderHuddleTargets();
+        });
+      });
+      renderHuddleTargets();
+
+      const HUDDLE_REPLIES = {
+        water: {
+          dave: 'Good catch. Take three slow sips right now—I will wait right here with my paw on your knee.',
+          plushie: 'Gentle sip of cool water, no rush. Your body will thank you for the tiny bit of care.',
+          robin: 'HYDRATION ALERT! Drop everything and take three gulps of water right now! I am watching the glass!'
+        },
+        static: {
+          dave: 'Brain static means your RAM is full. Close extra tabs, stare at a blank wall for sixty seconds, and breathe.',
+          plushie: 'Too much noise, too many tabs. Dim the light, hug a pillow, and let your mind go completely quiet.',
+          robin: 'Your brain has 47 tabs open and one is playing mystery music. Kill the loudest sensory input right now!'
+        },
+        rsd: {
+          dave: 'That sting feels huge, I know. Keep your hands off the chat for twenty minutes and breathe with me first.',
+          plushie: 'It hurts when the alarm fires like that. You are safe here—no need to reply until your chest feels softer.',
+          robin: 'Logistics, not lore! They were probably busy fighting a tangled charger. Do not text back while the alarm is loud!'
+        },
+        overwhelm: {
+          dave: 'You do not have to carry the whole day at once. Pick one tiny physical reset—cold water or horizontal mode.',
+          plushie: 'Zero demands right now. Wrap up in something soft and let your nervous system come down slowly.',
+          robin: 'Today is being way too loud and that is rude. Official Blue Menace order: drop non-essential chores immediately.'
+        },
+        win: {
+          dave: 'Tail wagging. A tiny win is still a real win—proud of you for showing up.',
+          plushie: 'That is wonderful. Take a quiet second to let that good feeling settle in.',
+          robin: 'CONFETTI CANNON! Tiny win logged and celebrated! The Blue Menace is doing victory laps around the room!'
+        },
+        general: {
+          dave: 'Heavy paw on your knee. One slow breath in, one long breath out. We only have to handle the next five minutes.',
+          plushie: 'No words required. You are safe to pause, wrap up in something soft, and take this gently.',
+          robin: 'Blue Menace check-in: unclench your jaw, drop your shoulders, and take a sip of water. You have got this!'
+        }
+      };
+
+      function classifyHuddleTopic(text) {
+        const t = String(text).toLowerCase();
+        if (/(water|hydrat|thirst|drink|sip)/.test(t)) return 'water';
+        if (/(static|fog|ram|freeze|stuck|focus)/.test(t)) return 'static';
+        if (/(rsd|sting|reject|reply|text|ghost|ignored)/.test(t)) return 'rsd';
+        if (/(overwhelm|too much|loud|sensory|tired|exhaust|burnout)/.test(t)) return 'overwhelm';
+        if (/(win|celebrat|did it|proud|yay|good news)/.test(t)) return 'win';
+        return 'general';
+      }
+
+      function appendHuddleMsg(senderId, text) {
+        if (!huddleFeedEl) return;
+        const wrapper = document.createElement('div');
+        if (senderId === 'user') {
+          wrapper.className = 'flex justify-end';
+          wrapper.innerHTML =
+            '<div class="max-w-[85%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-lavender-600 text-white text-sm leading-relaxed shadow-xs">' +
+              escapeHtml(text) +
+            '</div>';
+        } else {
+          const c = COMPANIONS[senderId] || COMPANIONS.dave;
+          wrapper.className = 'flex items-start gap-2.5';
+          wrapper.innerHTML =
+            '<div class="w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 border ' + c.badgeClass + '">' + c.emoji + '</div>' +
+            '<div class="flex-1 bg-lavmist dark:bg-plumdark-900 border border-lavender-200/80 dark:border-plumdark-700 rounded-2xl rounded-tl-sm px-3.5 py-2.5 space-y-1">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-xs font-semibold text-lavender-800 dark:text-[#EDE8F7]">' + escapeHtml(c.name) + '</span>' +
+                '<button type="button" class="play-msg-btn min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-mint-100 hover:bg-mint-200 text-emeraldcalm-700 dark:bg-plumdark-700 dark:text-mint-300 transition cursor-pointer touch-manipulation" title="Speak aloud">🔊</button>' +
+              '</div>' +
+              '<p class="text-xs sm:text-sm text-[#262130] dark:text-[#E5E2F0] leading-relaxed">' + escapeHtml(text) + '</p>' +
+            '</div>';
+          const playBtn = wrapper.querySelector('.play-msg-btn');
+          if (playBtn) {
+            playBtn.addEventListener('click', function () {
+              speakText(text, senderId);
+            });
+          }
+        }
+        huddleFeedEl.appendChild(wrapper);
+        huddleFeedEl.scrollTop = huddleFeedEl.scrollHeight;
+      }
+
+      function sendHuddleMessage(rawText) {
+        const text = String(rawText || '').trim();
+        if (!text) return;
+        appendHuddleMsg('user', text);
+
+        const topic = classifyHuddleTopic(text);
+        const targets = huddleTarget === 'all' ? ['dave', 'plushie', 'robin'] : [huddleTarget];
+        const spokenBatch = [];
+
+        targets.forEach(function (cid) {
+          const reply = HUDDLE_REPLIES[topic][cid];
+          appendHuddleMsg(cid, reply);
+          spokenBatch.push({ key: cid, text: reply });
+        });
+
+        if (voiceAutoSpeak) {
+          speakQueueItems(spokenBatch);
+        }
+      }
+
+      if (huddleChipsEl) {
+        quickPromptChips.forEach(function (chipText) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'min-h-[40px] px-3 py-1.5 rounded-full text-xs font-medium bg-mint-50 hover:bg-mint-100 text-emeraldcalm-700 dark:bg-plumdark-900 dark:hover:bg-plumdark-700 dark:text-mint-300 border border-mint-200/80 dark:border-plumdark-600 transition cursor-pointer touch-manipulation';
+          btn.textContent = chipText;
+          btn.addEventListener('click', function () {
+            sendHuddleMessage(chipText);
+          });
+          huddleChipsEl.appendChild(btn);
+        });
+      }
+
+      appendHuddleMsg('dave', 'Crew Huddle is open. Tap a quick chip, type, or use Dictate whenever you want company.');
+
+      if (huddleForm && huddleInput) {
+        huddleForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          sendHuddleMessage(huddleInput.value);
+          huddleInput.value = '';
+        });
+      }
+
+      if (huddleMicBtn && huddleInput) {
+        huddleMicBtn.addEventListener('click', function () {
+          startDictation(huddleInput, huddleMicBtn, null, true);
+        });
+      }
+
+      /* Collapsible Voice Studio */
+      const studioToggleBtn = byId('studio-toggle-btn');
+      const studioBody = byId('studio-body');
+      const studioChevron = byId('studio-chevron');
+      const voiceStudioGrid = byId('voice-studio-grid');
+
+      if (studioToggleBtn && studioBody) {
+        studioToggleBtn.addEventListener('click', function () {
+          const isHidden = studioBody.classList.toggle('hidden');
+          if (studioChevron) studioChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        });
+      }
+
+      function renderVoiceStudio() {
+        if (!voiceStudioGrid) return;
+        voiceStudioGrid.innerHTML = '';
+
+        ['dave', 'plushie', 'robin'].forEach(function (id) {
+          const c = COMPANIONS[id];
+          const cfg = voiceSettings[id];
+
+          const box = document.createElement('div');
+          box.className = 'p-4 rounded-xl bg-lavmist dark:bg-plumdark-900 border border-lavender-200/80 dark:border-plumdark-700 space-y-3';
+
+          let optionsHtml = '<option value="">System Default</option>';
+          availableVoices.forEach(function (v) {
+            const selected = cfg.voiceURI === v.voiceURI ? ' selected' : '';
+            optionsHtml += '<option value="' + escapeHtml(v.voiceURI) + '"' + selected + '>' + escapeHtml(v.name) + ' (' + escapeHtml(v.lang) + ')</option>';
+          });
+
+          box.innerHTML =
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="font-serif text-sm font-semibold text-lavender-800 dark:text-[#EDE8F7]">' + c.emoji + ' ' + escapeHtml(c.name) + '</span>' +
+              '<button type="button" class="test-voice-btn min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-medium bg-mint-100 hover:bg-mint-200 text-emeraldcalm-700 dark:bg-plumdark-700 dark:text-mint-300 transition cursor-pointer touch-manipulation">Test Voice</button>' +
+            '</div>' +
+            '<div class="space-y-1">' +
+              '<label class="text-[11px] text-[#6B637A] dark:text-[#A49CB5]">System Voice</label>' +
+              '<select class="voice-select w-full min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-plumdark-800 border border-lavender-200 dark:border-plumdark-600 text-[#262130] dark:text-[#E5E2F0]">' +
+                optionsHtml +
+              '</select>' +
+            '</div>' +
+            '<div class="space-y-1">' +
+              '<div class="flex justify-between text-[11px] text-[#6B637A] dark:text-[#A49CB5]">' +
+                '<span>Pitch</span><span class="pitch-val font-mono">' + Number(cfg.pitch).toFixed(2) + '</span>' +
+              '</div>' +
+              '<input type="range" min="0.5" max="1.8" step="0.05" value="' + cfg.pitch + '" class="pitch-slider w-full accent-lavender-600 cursor-pointer" />' +
+            '</div>' +
+            '<div class="space-y-1">' +
+              '<div class="flex justify-between text-[11px] text-[#6B637A] dark:text-[#A49CB5]">' +
+                '<span>Speed</span><span class="rate-val font-mono">' + Number(cfg.rate).toFixed(2) + '</span>' +
+              '</div>' +
+              '<input type="range" min="0.6" max="1.4" step="0.05" value="' + cfg.rate + '" class="rate-slider w-full accent-emeraldcalm-600 cursor-pointer" />' +
+            '</div>';
+
+          const selectEl = box.querySelector('.voice-select');
+          const pitchSlider = box.querySelector('.pitch-slider');
+          const pitchVal = box.querySelector('.pitch-val');
+          const rateSlider = box.querySelector('.rate-slider');
+          const rateVal = box.querySelector('.rate-val');
+          const testBtn = box.querySelector('.test-voice-btn');
+
+          if (selectEl) {
+            selectEl.addEventListener('change', function (e) {
+              voiceSettings[id].voiceURI = e.target.value;
+              saveState('quietdbt_voice_settings', voiceSettings);
+            });
+          }
+          if (pitchSlider && pitchVal) {
+            pitchSlider.addEventListener('input', function (e) {
+              voiceSettings[id].pitch = Number(e.target.value);
+              pitchVal.textContent = voiceSettings[id].pitch.toFixed(2);
+              saveState('quietdbt_voice_settings', voiceSettings);
+            });
+          }
+          if (rateSlider && rateVal) {
+            rateSlider.addEventListener('input', function (e) {
+              voiceSettings[id].rate = Number(e.target.value);
+              rateVal.textContent = voiceSettings[id].rate.toFixed(2);
+              saveState('quietdbt_voice_settings', voiceSettings);
+            });
+          }
+          if (testBtn) {
+            testBtn.addEventListener('click', function () {
+              speakText(c.testLine, id);
+            });
+          }
+
+          voiceStudioGrid.appendChild(box);
+        });
+      }
+      renderVoiceStudio();
+
+    })();
+  </script>
+</body>
+</html>
